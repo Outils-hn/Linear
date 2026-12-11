@@ -346,7 +346,80 @@ export async function exporterPDF(
   // ---- Chutes à conserver ----
   const toutesChutes = chutesAConserver(resultat);
   const chutesProfils = consigne ? chutesSelectionnees(toutesChutes, chutesPDF) : toutesChutes;
-  if (!sansTypes && chutesProfils.length > 0) {
+  // Pieces demandees : par profil puis longueurs decroissantes
+  const piecesValides = pieces
+    .filter((p) => p.quantite > 0 && p.longueur > 0)
+    .sort((p, q) => (p.profil ?? "").localeCompare(q.profil ?? "", "fr") || q.longueur - p.longueur);
+
+  // Chutes et recapitulatif cote a cote, sur une seule page, quand ils tiennent (sinon tableaux l'un sous l'autre ci-dessous)
+  let faitCoteACote = false;
+  if (!sansTypes && !consigne && chutesProfils.length > 0 && piecesValides.length > 0) {
+    const gap = 6;
+    const largeurCol = (pageWidth - 2 * margin - gap) / 2;
+    const avecRepere = piecesValides.some((p) => p.nom.trim() !== "");
+    const nbG = chutesProfils.reduce((n, g) => n + g.lignes.length + 1, 0);
+    const nbD = piecesValides.length + 1;
+    const hauteur = 16 + (Math.max(nbG, nbD) + 1) * 6.2 + 12; // titres + en-tete + lignes (+ marge pour les retours a la ligne)
+    if (hauteur <= pageHeight - 2 * margin) {
+      if (y + hauteur > pageHeight - margin) { doc.addPage(); y = margin; }
+      const debutY = y;
+      const compact = { fontSize: 8.5, cellPadding: { top: 1.3, bottom: 1.3, left: 2, right: 2 }, minCellHeight: 5.5 };
+      const finTableau = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+      doc.setFontSize(11);
+      doc.setFont("PlexSans", "bold");
+      doc.setTextColor(...themeRgb("piece-ink"));
+      doc.text("Chutes conservables", margin, y);
+      doc.text("Récapitulatif des pièces demandées", margin + largeurCol + gap, y);
+      {
+        const concernes = seuils.filter(s => chutesProfils.some(g => g.profil === nomProfil(s.profil)));
+        doc.setFont("PlexSans", "normal"); doc.setFontSize(8);
+        doc.text(`À titre indicatif : chutes de ${seuilTexte(concernes.length ? concernes : seuils)} et plus`, margin, y + 5);
+      }
+      const tete = {
+        fillColor: themeRgb("pdf-table-head"),
+        textColor: themeRgb("pdf-heading"),
+        fontStyle: "bold" as const,
+      };
+      autoTable(doc, {
+        startY: debutY + 8,
+        head: [["Profilé", "Longueur (mm)", "Qté", "Barres"]],
+        body: chutesProfils.flatMap((g) => [
+          ...g.lignes.map((l) => [libelleProfil(g.profil), fmt(l.longueur), fmt(l.quantite), l.origine]),
+          [chutesProfils.length > 1 ? `Total ${libelleProfil(g.profil)}` : "Total", `${fmt(g.totalMm / 1000, 2)} m`, "", ""],
+        ]),
+        theme: "grid",
+        styles: compact,
+        headStyles: tete,
+        columnStyles: { 0: { halign: "left" }, 1: { halign: "right", cellWidth: 26 }, 2: { halign: "right", cellWidth: 11 }, 3: { halign: "left", cellWidth: 25 } },
+        didParseCell: (data) => {
+          if (data.section === "body" && String(data.row.raw && (data.row.raw as string[])[0]).startsWith("Total")) data.cell.styles.fontStyle = "bold";
+        },
+        tableWidth: largeurCol,
+        margin: { left: margin },
+      });
+      const finG = finTableau();
+      const totalPieces = piecesValides.reduce((s, p) => s + p.quantite, 0);
+      autoTable(doc, {
+        startY: debutY + 8,
+        head: [[...(avecRepere ? ["Repère"] : []), "Profilé", "Longueur (mm)", "Qté requise"]],
+        body: piecesValides.map((p) => [...(avecRepere ? [p.nom] : []), (p.profil ?? "").trim() || "—", fmt(p.longueur), fmt(p.quantite)]),
+        foot: [["Total", ...Array.from({ length: avecRepere ? 2 : 1 }, () => ""), fmt(totalPieces)]],
+        theme: "grid",
+        styles: { ...compact, lineColor: themeRgb("hatch"), lineWidth: 0.1 },
+        headStyles: { ...tete, lineColor: themeRgb("hatch"), lineWidth: 0.1 },
+        footStyles: { fillColor: themeRgb("pdf-table-stripe"), textColor: themeRgb("pdf-heading"), fontStyle: "bold" },
+        columnStyles: avecRepere
+          ? { 0: { halign: "left", cellWidth: 18 }, 1: { halign: "left" }, 2: { halign: "right", cellWidth: 24 }, 3: { halign: "right", cellWidth: 20 } }
+          : { 0: { halign: "left" }, 1: { halign: "right", cellWidth: 24 }, 2: { halign: "right", cellWidth: 20 } },
+        tableWidth: largeurCol,
+        margin: { left: margin + largeurCol + gap },
+      });
+      y = Math.max(finG, finTableau()) + 8;
+      faitCoteACote = true;
+    }
+  }
+
+  if (!faitCoteACote && !sansTypes && chutesProfils.length > 0) {
     if (y + 25 > pageHeight - margin) { doc.addPage(); y = margin; }
     doc.setFontSize(11);
     doc.setFont("PlexSans", "bold");
@@ -390,8 +463,7 @@ export async function exporterPDF(
   }
 
   // ---- Récapitulatif des pièces demandées ----
-  const piecesValides = pieces.filter((p) => p.quantite > 0 && p.longueur > 0);
-  if (piecesValides.length > 0) {
+  if (!faitCoteACote && piecesValides.length > 0) {
     // Keep the section title with the header and at least three table rows.
     if (y + 12 + Math.min(piecesValides.length + 1, 4) * 9 > pageHeight - margin) { doc.addPage(); y = margin; }
     doc.setFontSize(11);
