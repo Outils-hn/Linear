@@ -4,6 +4,10 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.53 — 11 décembre 2026
+
+- Nouveauté : les flèches de tri sont aussi sur « Repère » et « Quantité » (Repère : A → Z d'abord). L'ordre choisi dans « Pièces à couper » est repris dans le récapitulatif du PDF, et le sens choisi pour les chutes aussi. Sans tri choisi, le récapitulatif reste classé par longueur décroissante.
+
 ## 3.52 — 11 décembre 2026
 
 - Nouveauté : une petite flèche dans l'en-tête « Longueur » des tableaux « Pièces à couper » et « Chutes » trie par longueur décroissante ou croissante (un clic change le sens). Trier la liste des pièces ne demande pas de relancer le calcul.

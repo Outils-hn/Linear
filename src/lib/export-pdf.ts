@@ -21,7 +21,7 @@ import { hexColorForPieceId } from "./piece-colors";
 import { libelleProfil, lignesCommande, longueurDuStock, nomProfil, texteStock, type ResultatMulti } from "./multi-profil";
 import { chutesAConserver } from "./chutes";
 import { lignesReperes, seuilsDesProfils, METHODES_COUPE, RAPPEL_RUBAN, type MethodeCoupe } from "./cut-method";
-import { optionsChutesDefaut, choixBarre, choixChute, chutesSelectionnees, type OptionsChutesPDF } from "./offcut-settings";
+import { optionsChutesDefaut, choixBarre, choixChute, chutesOrdonnees, chutesSelectionnees, type OptionsChutesPDF } from "./offcut-settings";
 import { ajouterEtiquettes } from "./offcut-labels-pdf";
 
 const STRATEGIE_LABELS: Record<Strategie, string> = {
@@ -50,6 +50,8 @@ export interface OptionsExportPDF {
   chutesPDF?: OptionsChutesPDF;
   methodeCoupe?: MethodeCoupe;
   statutMatiere?: StatutMatiere;
+  /** Tri choisi a l'ecran sur la liste des pieces : le recapitulatif garde alors l'ordre de la liste. */
+  ordreListe?: boolean;
 }
 
 export interface GroupeCoupe {
@@ -345,11 +347,10 @@ export async function exporterPDF(
 
   // ---- Chutes à conserver ----
   const toutesChutes = chutesAConserver(resultat);
-  const chutesProfils = consigne ? chutesSelectionnees(toutesChutes, chutesPDF) : toutesChutes;
-  // Pieces demandees : par profil puis longueurs decroissantes
-  const piecesValides = pieces
-    .filter((p) => p.quantite > 0 && p.longueur > 0)
-    .sort((p, q) => (p.profil ?? "").localeCompare(q.profil ?? "", "fr") || q.longueur - p.longueur);
+  const chutesProfils = chutesOrdonnees(consigne ? chutesSelectionnees(toutesChutes, chutesPDF) : toutesChutes, chutesPDF);
+  // Pieces demandees : dans l'ordre choisi a l'ecran (tri par colonne) ; sinon par profil puis longueurs decroissantes
+  const piecesValides = pieces.filter((p) => p.quantite > 0 && p.longueur > 0);
+  if (!options.ordreListe) piecesValides.sort((p, q) => (p.profil ?? "").localeCompare(q.profil ?? "", "fr") || q.longueur - p.longueur);
 
   // Chutes et recapitulatif cote a cote, sur une seule page, quand ils tiennent (sinon tableaux l'un sous l'autre ci-dessous)
   let faitCoteACote = false;

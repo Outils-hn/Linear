@@ -1,5 +1,5 @@
 import { formatNombre as fmt } from "@/lib/format-number";
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 import { BoutonTri } from "@/components/linear/BoutonTri";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -8,11 +8,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { libelleProfil, type ResultatMulti } from "@/lib/multi-profil";
 import { chutesAConserver } from "@/lib/chutes";
 import { OffcutPDFOptions } from "@/components/OffcutPDFOptions";
-import { cleChute, choixChute, type OptionsChutesPDF } from "@/lib/offcut-settings";
+import { cleChute, choixChute, chutesOrdonnees, type OptionsChutesPDF } from "@/lib/offcut-settings";
 
 export function ChutesAConserver({ resultat, options, onChange }: { resultat: ResultatMulti; options: OptionsChutesPDF; onChange: (v: OptionsChutesPDF) => void }) {
-  const [sens, setSens] = useState<"desc" | "asc">("desc");
-  const groupes = chutesAConserver(resultat).map((g) => ({ ...g, lignes: sens === "desc" ? g.lignes : [...g.lignes].reverse() }));
+  const sens = options.ordre ?? "desc";
+  const groupes = chutesOrdonnees(chutesAConserver(resultat), options);
   return (
     <Card>
       <CardHeader>
@@ -29,7 +29,7 @@ export function ChutesAConserver({ resultat, options, onChange }: { resultat: Re
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-[30%]">Profilé</TableHead>
-                  <TableHead className="w-[20%] text-right"><BoutonTri sens={sens} onClick={() => setSens(sens === "desc" ? "asc" : "desc")}>Longueur de chute (mm)</BoutonTri></TableHead>
+                  <TableHead className="w-[20%] text-right"><BoutonTri nom="longueur" sens={sens} onClick={() => onChange({ ...options, ordre: sens === "desc" ? "asc" : "desc" })}>Longueur de chute (mm)</BoutonTri></TableHead>
                   <TableHead className="w-[15%] text-right">Quantité</TableHead>
                   <TableHead className="text-left">Barres d’origine</TableHead>
                   {options.mode === "instruction" && <><TableHead>À conserver</TableHead><TableHead className="min-w-56">Note</TableHead></>}
