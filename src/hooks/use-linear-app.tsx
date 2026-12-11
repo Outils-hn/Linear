@@ -11,6 +11,7 @@ import { listeProfils, seuilPourProfil, piecesTropLongues, type ResultatMulti } 
 import { optionsChutesDefaut, lireOptionsChutes, type OptionsChutesPDF } from "@/lib/offcut-settings";
 import { lireMethodeCoupe, type MethodeCoupe } from "@/lib/cut-method";
 import { exporterPDF } from "@/lib/export-pdf";
+import { sensDeTri, type ColonneTri, type SensTri } from "@/lib/tri-pieces";
 import { optimiserEnArrierePlan } from "@/lib/optimiser-async";
 import { verifierResultat } from "@/lib/verification";
 import { lireJson } from "@/lib/backup";
@@ -57,6 +58,9 @@ export function useLinearApp(profileId: string) {
   const [enCours, setEnCours] = useState(false);
   const [stock, setStock] = useState<StockBarre[]>([{ id: nextStockId(), longueur: 4200, quantite: 4 }]);
   const [pieces, setPieces] = useState<Piece[]>(DEFAULT_PIECES);
+  // Dernier tri choisi par clic sur un en-tete de la liste (valable tant que la liste reste triee ainsi) : le PDF le suit
+  const [triChoisi, setTriChoisi] = useState<{ col: ColonneTri; sens: SensTri } | null>(null);
+  const triActif = triChoisi && sensDeTri(pieces, triChoisi.col) === triChoisi.sens ? triChoisi : null;
   const [resultat, setResultat] = useState<ResultatMulti | null>(null);
   // Empreinte des donnees au moment du calcul : si la saisie change ensuite, le resultat est perime.
   const [empreinteResultat, setEmpreinteResultat] = useState<string | null>(null);
@@ -364,6 +368,7 @@ export function useLinearApp(profileId: string) {
       infos: { chantier, numeroTache, client, date: dateProjet },
       verification: verification ?? undefined,
       chutesPDF,
+      ordreListe: triActif !== null,
       methodeCoupe,
       statutMatiere,
     }).catch(() => toast.error("L’export PDF a échoué. Veuillez réessayer."));
@@ -602,6 +607,8 @@ export function useLinearApp(profileId: string) {
     setSeuilChute,
     chutesPDF,
     setChutesPDF,
+    triChoisi: triActif,
+    setTriChoisi,
     methodeCoupe,
     setMethodeCoupe,
     statutMatiere,

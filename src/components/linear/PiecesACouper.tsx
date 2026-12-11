@@ -1,7 +1,7 @@
 import { formatNombre as fmt } from "@/lib/format-number";
 import type { Piece } from "@/lib/optimizer";
 import { naviguerClavier } from "@/lib/navigation-clavier";
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { Plus, Trash2, Calculator, Loader2, ClipboardCopy, FileSpreadsheet, FileUp } from "lucide-react";
 import { EXTENSIONS_TABLEUR, estTableur, lireFichierTableur } from "@/lib/lire-fichier-tableur";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { longueurPourProfil } from "@/lib/multi-profil";
 import { ExcelPasteDialog } from "@/components/ExcelPasteDialog";
 import { ChampNombre } from "@/components/ChampNombre";
 import { BoutonTri } from "@/components/linear/BoutonTri";
+import { trierPieces, type ColonneTri, type SensTri } from "@/lib/tri-pieces";
 import { copierPourExcel, telechargerExcel } from "@/lib/export-excel";
 import { autoriserExport } from "@/components/Compte";
 import { nextId } from "@/hooks/use-linear-app";
@@ -22,7 +23,7 @@ const COLONNES = ["nom", "profil", "longueur", "quantite"] as const;
 
 /** Carte « Pieces a couper » (tableau des pieces, collage Excel). */
 export function PiecesACouper({ app }: { app: LinearApp }) {
-  const { addPiece, chantier, dateProjet, enCours, erreursChamps, lancer, longueurBarre, longueursProfils, margeSecurite, marquerVide, numeroTache, pasteOpen, pasteText, perime, pieces, removePiece, resultat, setLongueurBarre, setPasteOpen, setPasteText, setPieces, updatePiece } = app;
+  const { addPiece, chantier, dateProjet, enCours, erreursChamps, lancer, longueurBarre, longueursProfils, margeSecurite, marquerVide, numeroTache, pasteOpen, pasteText, perime, pieces, removePiece, resultat, setLongueurBarre, setPasteOpen, setPasteText, setPieces, setTriChoisi, triChoisi, updatePiece } = app;
   // Fichier Excel importe (bouton ou glisser-deposer sur le cadre) : ouvre la fenetre de collage
   const fichierRef = useRef<HTMLInputElement>(null);
   const [survol, setSurvol] = useState(false);
@@ -35,17 +36,14 @@ export function PiecesACouper({ app }: { app: LinearApp }) {
       setPasteText(t); setPasteOpen(true);
     } catch { toast.error("Lecture du fichier impossible"); }
   };
-  // Tri par longueur : la liste est reordonnee (les lignes vides restent a la fin). La fleche reflete l'ordre actuel.
-  const sensActuel = useMemo<"desc" | "asc" | null>(() => {
-    const l = pieces.filter((x) => x.longueur > 0).map((x) => x.longueur);
-    if (l.length < 2) return null;
-    if (l.every((v, i) => i === 0 || l[i - 1]! >= v)) return "desc";
-    if (l.every((v, i) => i === 0 || l[i - 1]! <= v)) return "asc";
-    return null;
-  }, [pieces]);
-  const trierParLongueur = () => {
-    const dir = sensActuel === "desc" ? 1 : -1;
-    setPieces((liste) => [...liste].sort((a, b) => (a.longueur > 0 ? 0 : 1) - (b.longueur > 0 ? 0 : 1) || dir * (a.longueur - b.longueur)));
+  // Tri par colonne : la liste est reordonnee (lignes vides a la fin) et le PDF suit cet ordre.
+  // La fleche n'apparait que sur la colonne choisie, tant que la liste reste triee ainsi.
+  const sens = (col: ColonneTri): SensTri | null => (triChoisi?.col === col ? triChoisi.sens : null);
+  const trierPar = (col: ColonneTri) => {
+    const actuel = sens(col);
+    const suivant: SensTri = actuel ? (actuel === "desc" ? "asc" : "desc") : col === "nom" ? "asc" : "desc";
+    setPieces((liste) => trierPieces(liste, col, suivant));
+    setTriChoisi({ col, sens: suivant });
   };
   return (
     <Card className={`relative min-w-0 ${survol ? "ring-2 ring-signal" : ""}`}
@@ -129,10 +127,10 @@ export function PiecesACouper({ app }: { app: LinearApp }) {
         <Table className="pieces-table table-fixed sm:min-w-[540px]">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[24%] sm:w-[20%]">Repère</TableHead>
+              <TableHead className="w-[24%] sm:w-[20%]"><BoutonTri nom="repère" sens={sens("nom")} onClick={() => trierPar("nom")}>Repère</BoutonTri></TableHead>
               <TableHead className="w-[24%] sm:w-[35%]">Profilé</TableHead>
-              <TableHead className="numeric w-[26%] sm:w-[20%]"><BoutonTri sens={sensActuel} onClick={trierParLongueur}>Longueur (mm)</BoutonTri></TableHead>
-              <TableHead className="numeric w-[16%] sm:w-[15%]"><span className="sm:hidden">Qté</span><span className="hidden sm:inline">Quantité</span></TableHead>
+              <TableHead className="numeric w-[26%] sm:w-[20%]"><BoutonTri nom="longueur" sens={sens("longueur")} onClick={() => trierPar("longueur")}>Longueur (mm)</BoutonTri></TableHead>
+              <TableHead className="numeric w-[16%] sm:w-[15%]"><BoutonTri nom="quantité" sens={sens("quantite")} onClick={() => trierPar("quantite")}><span className="sm:hidden">Qté</span><span className="hidden sm:inline">Quantité</span></BoutonTri></TableHead>
               <TableHead className="w-[10%]"><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
