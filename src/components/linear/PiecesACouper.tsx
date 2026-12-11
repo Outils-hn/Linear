@@ -1,7 +1,7 @@
 import { formatNombre as fmt } from "@/lib/format-number";
 import type { Piece } from "@/lib/optimizer";
 import { naviguerClavier } from "@/lib/navigation-clavier";
-import { memo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { Plus, Trash2, Calculator, Loader2, ClipboardCopy, FileSpreadsheet, FileUp } from "lucide-react";
 import { EXTENSIONS_TABLEUR, estTableur, lireFichierTableur } from "@/lib/lire-fichier-tableur";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { longueurPourProfil } from "@/lib/multi-profil";
 import { ExcelPasteDialog } from "@/components/ExcelPasteDialog";
 import { ChampNombre } from "@/components/ChampNombre";
+import { BoutonTri } from "@/components/linear/BoutonTri";
 import { copierPourExcel, telechargerExcel } from "@/lib/export-excel";
 import { autoriserExport } from "@/components/Compte";
 import { nextId } from "@/hooks/use-linear-app";
@@ -33,6 +34,18 @@ export function PiecesACouper({ app }: { app: LinearApp }) {
       if (!t.trim()) { toast.error("La première feuille du fichier est vide"); return; }
       setPasteText(t); setPasteOpen(true);
     } catch { toast.error("Lecture du fichier impossible"); }
+  };
+  // Tri par longueur : la liste est reordonnee (les lignes vides restent a la fin). La fleche reflete l'ordre actuel.
+  const sensActuel = useMemo<"desc" | "asc" | null>(() => {
+    const l = pieces.filter((x) => x.longueur > 0).map((x) => x.longueur);
+    if (l.length < 2) return null;
+    if (l.every((v, i) => i === 0 || l[i - 1]! >= v)) return "desc";
+    if (l.every((v, i) => i === 0 || l[i - 1]! <= v)) return "asc";
+    return null;
+  }, [pieces]);
+  const trierParLongueur = () => {
+    const dir = sensActuel === "desc" ? 1 : -1;
+    setPieces((liste) => [...liste].sort((a, b) => (a.longueur > 0 ? 0 : 1) - (b.longueur > 0 ? 0 : 1) || dir * (a.longueur - b.longueur)));
   };
   return (
     <Card className={`relative min-w-0 ${survol ? "ring-2 ring-signal" : ""}`}
@@ -118,7 +131,7 @@ export function PiecesACouper({ app }: { app: LinearApp }) {
             <TableRow>
               <TableHead className="w-[24%] sm:w-[20%]">Repère</TableHead>
               <TableHead className="w-[24%] sm:w-[35%]">Profilé</TableHead>
-              <TableHead className="numeric w-[26%] sm:w-[20%]">Longueur (mm)</TableHead>
+              <TableHead className="numeric w-[26%] sm:w-[20%]"><BoutonTri sens={sensActuel} onClick={trierParLongueur}>Longueur (mm)</BoutonTri></TableHead>
               <TableHead className="numeric w-[16%] sm:w-[15%]"><span className="sm:hidden">Qté</span><span className="hidden sm:inline">Quantité</span></TableHead>
               <TableHead className="w-[10%]"><span className="sr-only">Actions</span></TableHead>
             </TableRow>
