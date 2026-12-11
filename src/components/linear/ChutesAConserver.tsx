@@ -1,5 +1,6 @@
 import { formatNombre as fmt } from "@/lib/format-number";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
+import { BoutonTri } from "@/components/linear/BoutonTri";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,12 +11,13 @@ import { OffcutPDFOptions } from "@/components/OffcutPDFOptions";
 import { cleChute, choixChute, type OptionsChutesPDF } from "@/lib/offcut-settings";
 
 export function ChutesAConserver({ resultat, options, onChange }: { resultat: ResultatMulti; options: OptionsChutesPDF; onChange: (v: OptionsChutesPDF) => void }) {
-  const groupes = chutesAConserver(resultat);
+  const [sens, setSens] = useState<"desc" | "asc">("desc");
+  const groupes = chutesAConserver(resultat).map((g) => ({ ...g, lignes: sens === "desc" ? g.lignes : [...g.lignes].reverse() }));
   return (
     <Card>
       <CardHeader>
         <CardTitle>{options.mode === "instruction" ? "Chutes à conserver" : options.mode === "indicative" ? "Chutes conservables" : "Chutes réutilisables"}</CardTitle>
-        <CardDescription>Par profilé, de la plus longue à la plus courte</CardDescription>
+        <CardDescription>Par profilé, de la plus {sens === "desc" ? "longue à la plus courte" : "courte à la plus longue"}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="mb-4"><OffcutPDFOptions value={options} onChange={onChange} /></div>
@@ -27,7 +29,7 @@ export function ChutesAConserver({ resultat, options, onChange }: { resultat: Re
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-[30%]">Profilé</TableHead>
-                  <TableHead className="w-[20%] text-right">Longueur de chute (mm)</TableHead>
+                  <TableHead className="w-[20%] text-right"><BoutonTri sens={sens} onClick={() => setSens(sens === "desc" ? "asc" : "desc")}>Longueur de chute (mm)</BoutonTri></TableHead>
                   <TableHead className="w-[15%] text-right">Quantité</TableHead>
                   <TableHead className="text-left">Barres d’origine</TableHead>
                   {options.mode === "instruction" && <><TableHead>À conserver</TableHead><TableHead className="min-w-56">Note</TableHead></>}
