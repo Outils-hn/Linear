@@ -346,7 +346,95 @@ export async function exporterPDF(
   // ---- Chutes à conserver ----
   const toutesChutes = chutesAConserver(resultat);
   const chutesProfils = consigne ? chutesSelectionnees(toutesChutes, chutesPDF) : toutesChutes;
-  if (!sansTypes && chutesProfils.length > 0) {
+  // Pieces demandees : par profil puis longueurs decroissantes
+  const piecesValides = pieces
+    .filter((p) => p.quantite > 0 && p.longueur > 0)
+    .sort((p, q) => (p.profil ?? "").localeCompare(q.profil ?? "", "fr") || q.longueur - p.longueur);
+
+  // Chutes et recapitulatif cote a cote, sur une seule page, quand ils tiennent (sinon tableaux l'un sous l'autre ci-dessous)
+  let faitCoteACote = false;
+  if (!sansTypes && !consigne && chutesProfils.length > 0 && piecesValides.length > 0) {
+    const gap = 6;
+    const largeurCol = (pageWidth - 2 * margin - gap) / 2;
+    const avecRepere = piecesValides.some((p) => p.nom.trim() !== "");
+    // Un seul profil : on l'ecrit une fois sous les titres plutot que sur chaque ligne
+    const libelleRecap = (p: Piece) => (p.profil ?? "").trim() || "—";
+    const unSeulProfil = chutesProfils.length === 1 && new Set(piecesValides.map(libelleRecap)).size === 1;
+    const nbG = chutesProfils.reduce((n, g) => n + g.lignes.length + 1, 0);
+    const nbD = piecesValides.length + 1;
+    const hauteur = 14 + (Math.max(nbG, nbD) + 1) * 5.4 + 8; // titres + en-tete + lignes (+ marge pour les retours a la ligne)
+    if (hauteur <= pageHeight - 2 * margin) {
+      if (y + hauteur > pageHeight - margin) { doc.addPage(); y = margin; }
+      const debutY = y;
+      const compact = { fontSize: 8.5, cellPadding: { top: 1.3, bottom: 1.3, left: 2, right: 2 }, minCellHeight: 5.5 };
+      const finTableau = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+      doc.setFontSize(11);
+      doc.setFont("PlexSans", "bold");
+      doc.setTextColor(...themeRgb("piece-ink"));
+      doc.text("Chutes conservables", margin, y);
+      doc.text("Récapitulatif des pièces demandées", margin + largeurCol + gap, y);
+      {
+        const concernes = seuils.filter(s => chutesProfils.some(g => g.profil === nomProfil(s.profil)));
+        doc.setFont("PlexSans", "normal"); doc.setFontSize(8);
+        doc.text(`À titre indicatif : chutes de ${seuilTexte(concernes.length ? concernes : seuils)} et plus`, margin, y + 5);
+        if (unSeulProfil) doc.text(libelleProfil(chutesProfils[0]!.profil), margin + largeurCol + gap, y + 5);
+      }
+      const tete = {
+        fillColor: themeRgb("pdf-table-head"),
+        textColor: themeRgb("pdf-heading"),
+        fontStyle: "bold" as const,
+      };
+      const texteCellule = (c: unknown) => (typeof c === "string" ? c : String((c as { content?: string } | undefined)?.content ?? ""));
+      // Tableau de gauche : chutes
+      autoTable(doc, {
+        startY: debutY + 8,
+        head: [[...(unSeulProfil ? [] : ["Profilé"]), "Longueur (mm)", "Qté", "Barres d’origine"]],
+        body: chutesProfils.flatMap((g) => [
+          ...g.lignes.map((l) => [...(unSeulProfil ? [] : [libelleProfil(g.profil)]), fmt(l.longueur), fmt(l.quantite), l.origine]),
+          unSeulProfil
+            ? [{ content: `Total réutilisable : ${fmt(g.totalMm / 1000, 2)} m`, colSpan: 3 }]
+            : [`Total ${libelleProfil(g.profil)}`, { content: `${fmt(g.totalMm / 1000, 2)} m`, colSpan: 3 }],
+        ]),
+        theme: "grid",
+        styles: compact,
+        headStyles: tete,
+        columnStyles: unSeulProfil
+          ? { 0: { halign: "right", cellWidth: 30 }, 1: { halign: "right", cellWidth: 14 }, 2: { halign: "left" } }
+          : { 0: { halign: "left" }, 1: { halign: "right", cellWidth: 30 }, 2: { halign: "right", cellWidth: 12 }, 3: { halign: "left", cellWidth: 28 } },
+        didParseCell: (data) => {
+          if (data.section === "body" && texteCellule((data.row.raw as unknown[])[0]).startsWith("Total")) data.cell.styles.fontStyle = "bold";
+        },
+        tableWidth: largeurCol,
+        margin: { left: margin },
+      });
+      const finG = finTableau();
+      // Tableau de droite : pieces demandees
+      const totalPieces = piecesValides.reduce((s, p) => s + p.quantite, 0);
+      const colonnes: { tete: string; valeur: (p: Piece) => string; style: { halign: "left" | "right"; cellWidth?: number } }[] = [
+        ...(avecRepere ? [{ tete: "Repère", valeur: (p: Piece) => p.nom, style: { halign: "left" as const, ...(unSeulProfil ? {} : { cellWidth: 18 }) } }] : []),
+        ...(unSeulProfil ? [] : [{ tete: "Profilé", valeur: libelleRecap, style: { halign: "left" as const } }]),
+        { tete: unSeulProfil ? "Longueur (mm)" : "Long. (mm)", valeur: (p: Piece) => fmt(p.longueur), style: { halign: "right" as const, ...(avecRepere || !unSeulProfil ? { cellWidth: unSeulProfil ? 30 : 22 } : {}) } },
+        { tete: "Qté requise", valeur: (p: Piece) => fmt(p.quantite), style: { halign: "right" as const, cellWidth: unSeulProfil ? 26 : 22 } },
+      ];
+      autoTable(doc, {
+        startY: debutY + 8,
+        head: [colonnes.map((c) => c.tete)],
+        body: piecesValides.map((p) => colonnes.map((c) => c.valeur(p))),
+        foot: [["Total", ...Array.from({ length: colonnes.length - 2 }, () => ""), fmt(totalPieces)]],
+        theme: "grid",
+        styles: { ...compact, lineColor: themeRgb("hatch"), lineWidth: 0.1 },
+        headStyles: { ...tete, lineColor: themeRgb("hatch"), lineWidth: 0.1 },
+        footStyles: { fillColor: themeRgb("pdf-table-stripe"), textColor: themeRgb("pdf-heading"), fontStyle: "bold" },
+        columnStyles: Object.fromEntries(colonnes.map((c, k) => [k, c.style])),
+        tableWidth: largeurCol,
+        margin: { left: margin + largeurCol + gap },
+      });
+      y = Math.max(finG, finTableau()) + 8;
+      faitCoteACote = true;
+    }
+  }
+
+  if (!faitCoteACote && !sansTypes && chutesProfils.length > 0) {
     if (y + 25 > pageHeight - margin) { doc.addPage(); y = margin; }
     doc.setFontSize(11);
     doc.setFont("PlexSans", "bold");
@@ -390,8 +478,7 @@ export async function exporterPDF(
   }
 
   // ---- Récapitulatif des pièces demandées ----
-  const piecesValides = pieces.filter((p) => p.quantite > 0 && p.longueur > 0);
-  if (piecesValides.length > 0) {
+  if (!faitCoteACote && piecesValides.length > 0) {
     // Keep the section title with the header and at least three table rows.
     if (y + 12 + Math.min(piecesValides.length + 1, 4) * 9 > pageHeight - margin) { doc.addPage(); y = margin; }
     doc.setFontSize(11);

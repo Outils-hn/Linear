@@ -4,6 +4,11 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.51 — 11 décembre 2026
+
+- Nouveauté : dans la fiche de débit PDF, « Chutes conservables » et « Récapitulatif des pièces demandées » sont maintenant côte à côte et tiennent sur une seule page (tableaux plus compacts). Si la liste est trop longue, ils restent l'un sous l'autre comme avant.
+- Nouveauté : le récapitulatif des pièces demandées est classé par longueur décroissante.
+
 ## 3.50 — 10 décembre 2026
 
 - Nouveauté : Repère, la nouvelle appli qui colorie les pièces d'un plan PDF par tâche, apparaît dans la liste des applis.
