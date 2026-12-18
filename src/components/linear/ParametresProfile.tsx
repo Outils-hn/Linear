@@ -69,7 +69,7 @@ export function ParametresProfile({ app }: { app: LinearApp }) {
                 <SelectTrigger id="critere-longueur"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="matiere">le moins de matière</SelectItem>
-                  <SelectItem value="barres">le moins de barres (moins de manutention)</SelectItem>
+                  <SelectItem value="barres">le moins de barres</SelectItem>
                 </SelectContent>
               </Select>
             </>
