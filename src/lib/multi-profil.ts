@@ -182,9 +182,9 @@ const plusGrandeChuteReutilisable =(r: ResultatOptimisation) =>
 export function optimiserParProfil(
   pieces: Piece[],
   longueurs: Record<string, number>,
-  options: Omit<OptionsOptimisation, "longueurBarreUtileDefaut" | "longueurBarreBruteDefaut"> & { longueurBarreDefaut: number; seuilsProfils?: Record<string, number>; seuilChuteDefaut?: number; longueursDisponibles?: number[]; critereLongueur?: CritereLongueur },
+  options: Omit<OptionsOptimisation, "longueurBarreUtileDefaut" | "longueurBarreBruteDefaut"> & { longueurBarreDefaut: number; seuilsProfils?: Record<string, number>; seuilChuteDefaut?: number; longueursDisponibles?: number[]; critereLongueur?: CritereLongueur; melangerLongueurs?: boolean },
 ): ResultatMulti {
-  const { longueurBarreDefaut, seuilsProfils = {}, seuilChuteDefaut, longueursDisponibles = [], critereLongueur = "matiere", ...rest } = options;
+  const { longueurBarreDefaut, seuilsProfils = {}, seuilChuteDefaut, longueursDisponibles = [], critereLongueur = "matiere", melangerLongueurs = true, ...rest } = options;
   const profils = listeProfils(pieces);
   const profilStock = profils.includes("") ? "" : profils[0];
   const res: ResultatProfil[] = [];
@@ -240,7 +240,7 @@ export function optimiserParProfil(
       const meilleureSeule = choix;
       comparaison = essais.map((e) => ({ longueur: e.l, nb: e.c ? e.c.r.nbBarresDefaut : null, total: e.c ? achete(e.c.r) : null, retenue: false }));
       // Melange : on raccourcit les barres peu remplies. Retenu seulement s'il fait acheter strictement moins de matiere.
-      if (valides.length > 0 && longueursDisponibles.length > 1) {
+      if (melangerLongueurs && valides.length > 0 && longueursDisponibles.length > 1) {
         const seuil = seuilPourProfil(profil, seuilsProfils, seuilChuteDefaut ?? rest.seuilChuteReutilisable);
         const melanges = valides.map((c) => ({ ...c, r: raccourcirBarres(c.r, longueursDisponibles, { margeSecurite: rest.margeSecurite, traitScie: rest.traitScie, positionMarge: rest.positionMarge ?? "debut", seuil }) }));
         const meilleur = melanges.reduce((m, c) => (meilleureQue(c.r, m.r) ? c : m));

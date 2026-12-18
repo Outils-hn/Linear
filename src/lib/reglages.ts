@@ -17,11 +17,13 @@ export interface Reglages {
   longueursDisponibles: string;
   /** Choix parmi ces longueurs : moins de matiere achetee, ou moins de barres. */
   critereLongueur: "matiere" | "barres";
+  /** Autoriser le melange de plusieurs longueurs dans une meme commande. */
+  melangerLongueurs: boolean;
 }
 
 export const REGLAGES_DEFAUT: Reglages = {
   longueurBarre: 6000, margeSecurite: 100, positionMarge: "debut", traitScie: 3,
-  seuilChute: 500, methodeCoupe: "butee", strategie: "min-barres", longueursDisponibles: "", critereLongueur: "matiere",
+  seuilChute: 500, methodeCoupe: "butee", strategie: "min-barres", longueursDisponibles: "", critereLongueur: "matiere", melangerLongueurs: true,
 };
 
 const positif = (v: unknown, defaut: number, zeroOk = true) =>
@@ -40,6 +42,7 @@ export function normaliserReglages(brut: unknown): Reglages {
     strategie: r.strategie === "priorite-stock" ? "priorite-stock" : "min-barres",
     longueursDisponibles: typeof r.longueursDisponibles === "string" ? r.longueursDisponibles.slice(0, 80) : "",
     critereLongueur: r.critereLongueur === "barres" ? "barres" : "matiere",
+    melangerLongueurs: r.melangerLongueurs !== false,
   };
 }
 

@@ -4,6 +4,10 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.58 — 18 décembre 2026
+
+- Nouveauté : une case « Mélanger les longueurs dans la commande » permet d'autoriser ou non le mélange de plusieurs longueurs de barre (cochée par défaut).
+
 ## 3.57 — 18 décembre 2026
 
 - Nouveauté : dans le choix « Je veux acheter… », le texte « moins de manutention » est retiré (il reste « le moins de barres ») et l'aide est raccourcie pour que les cases restent alignées.
