@@ -51,3 +51,26 @@ test("piece trop longue : jugee sur la plus grande longueur de la liste", () => 
   expect(piecesTropLongues(pieces([[2500, 1]]), {}, opts)).toEqual([]);
   expect(piecesTropLongues(pieces([[3500, 1]]), {}, opts).length).toBe(1);
 });
+
+test("melange : 3,4 m de pieces -> une 3000 + une 1000 plutot que 2 x 2000 ou 2 x 3000", () => {
+  // 4 x 850 = 3400 + traits : seule : 2 x 2000 = 4000 ; melange 3000 + 1000 = 4000 -> pas mieux, donc seule retenue
+  const r1 = optimiserParProfil(pieces([[850, 4]]), {}, { ...base, longueurBarreDefaut: 6000, longueursDisponibles: [1000, 2000, 3000] });
+  expect(r1.profils[0].comparaison.some((c) => c.longueur === 0)).toBe(false);
+  // 3 x 1450 + 1 x 450 = 4800 : 2 x 3000 = 6000 ; 2000+3000 = 5000 ; melange 3000 (2 x 1450) + 2000 (1450+450) = 5000 -> melange
+  const r = optimiserParProfil(pieces([[1450, 3], [450, 1]]), {}, { ...base, longueurBarreDefaut: 6000, longueursDisponibles: [1000, 2000, 3000] });
+  const rp = r.profils[0];
+  // 1450 x 3 + 450 : seule 6000 mm ; en melangeant 3000 + 2000 = 5000 mm
+  expect(rp.comparaison.find((c) => c.longueur === 0)).toMatchObject({ detail: "1 × 3000 + 1 × 2000", total: 5000, retenue: true });
+  expect(lignesCommande(r, 6000).map((l) => [l.nb, l.longueurBarre])).toEqual([[1, 3000], [1, 2000]]);
+  const achetes = rp.resultat.barres.reduce((s, b) => s + b.longueurBrute, 0);
+  const seules = rp.comparaison.filter((c) => c.longueur > 0 && c.total !== null).map((c) => c.total);
+  expect(achetes).toBeLessThanOrEqual(Math.min(...seules));
+  const lignes = lignesCommande(r, 6000);
+  expect(lignes.reduce((s, l) => s + l.nb * l.longueurBarre, 0)).toBe(achetes);
+  // chaque barre reste coherente : pieces + traits + chute = barre utile
+  for (const b of rp.resultat.barres) {
+    const n = b.coupes.length;
+    expect(b.longueurUtilisee + b.longueurTraitsScie + b.chute).toBeCloseTo(b.longueurBarre, 6);
+    expect(b.longueurUtilisee + (n - 1) * 3).toBeLessThanOrEqual(b.longueurBarre + 1e-9);
+  }
+});

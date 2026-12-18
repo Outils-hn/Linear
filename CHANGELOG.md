@@ -4,6 +4,10 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.55 — 18 décembre 2026
+
+- Nouveauté : avec plusieurs longueurs de barre en vente, Linear peut maintenant les mélanger (ex. 1 barre de 3000 + 1 de 2000) quand ça fait acheter moins de matière. Les lignes « à commander » détaillent chaque longueur.
+
 ## 3.54 — 18 décembre 2026
 
 - Nouveauté : dans les paramètres, tu peux saisir plusieurs longueurs de barre en vente (ex. 1000, 2000, 3000). Linear essaie chacune et garde celle qui fait acheter le moins de matière ; le tableau de comparaison est affiché sous les résultats et rappelé dans le PDF. Un profilé dont tu fixes toi-même la longueur n'est pas concerné.
