@@ -14,6 +14,9 @@ export interface ResultatProfil {
   comparaison?: ComparaisonLongueur[];
 }
 
+/** Comment choisir parmi les longueurs en vente : le moins de matiere achetee, ou le moins de barres a manipuler. */
+export type CritereLongueur = "matiere" | "barres";
+
 export interface ComparaisonLongueur {
   /** Longueur d'une barre ; 0 pour la ligne « mélange de longueurs ». */
   longueur: number;
@@ -179,9 +182,9 @@ const plusGrandeChuteReutilisable =(r: ResultatOptimisation) =>
 export function optimiserParProfil(
   pieces: Piece[],
   longueurs: Record<string, number>,
-  options: Omit<OptionsOptimisation, "longueurBarreUtileDefaut" | "longueurBarreBruteDefaut"> & { longueurBarreDefaut: number; seuilsProfils?: Record<string, number>; seuilChuteDefaut?: number; longueursDisponibles?: number[] },
+  options: Omit<OptionsOptimisation, "longueurBarreUtileDefaut" | "longueurBarreBruteDefaut"> & { longueurBarreDefaut: number; seuilsProfils?: Record<string, number>; seuilChuteDefaut?: number; longueursDisponibles?: number[]; critereLongueur?: CritereLongueur },
 ): ResultatMulti {
-  const { longueurBarreDefaut, seuilsProfils = {}, seuilChuteDefaut, longueursDisponibles = [], ...rest } = options;
+  const { longueurBarreDefaut, seuilsProfils = {}, seuilChuteDefaut, longueursDisponibles = [], critereLongueur = "matiere", ...rest } = options;
   const profils = listeProfils(pieces);
   const profilStock = profils.includes("") ? "" : profils[0];
   const res: ResultatProfil[] = [];
@@ -212,6 +215,13 @@ export function optimiserParProfil(
     };
     // Matiere neuve achetee (les barres du stock ne comptent pas)
     const achete = (r: ResultatOptimisation) => r.barres.filter((b) => b.origine === "defaut").reduce((t, b) => t + b.longueurBrute, 0);
+    // Ordre de preference entre deux resultats selon le critere (chute reutilisable en dernier recours)
+    const meilleureQue = (a: ResultatOptimisation, b: ResultatOptimisation, strict = false) => {
+      const cle = (r: ResultatOptimisation) => (critereLongueur === "barres" ? [r.nbBarresDefaut, achete(r)] : [achete(r), r.nbBarresDefaut]);
+      const ka = cle(a), kb = cle(b);
+      for (let i = 0; i < 2; i++) if (Math.abs(ka[i] - kb[i]) > 1e-9) return ka[i] < kb[i];
+      return !strict && plusGrandeChuteReutilisable(a) > plusGrandeChuteReutilisable(b);
+    };
     const imposee = profil !== "" && longueurs[profil] > 0;
     let choix: ReturnType<typeof calcul>;
     let comparaison: ComparaisonLongueur[] | undefined;
@@ -225,12 +235,7 @@ export function optimiserParProfil(
         // Aucune longueur ne convient : on calcule avec la plus grande (les pieces trop longues sont signalees avant le calcul)
         choix = calcul(Math.max(...longueursDisponibles));
       } else {
-        choix = valides.reduce((m, c) => {
-          const a = achete(c.r), b = achete(m.r);
-          if (a !== b) return a < b ? c : m;
-          if (c.r.nbBarresDefaut !== m.r.nbBarresDefaut) return c.r.nbBarresDefaut < m.r.nbBarresDefaut ? c : m;
-          return plusGrandeChuteReutilisable(c.r) > plusGrandeChuteReutilisable(m.r) ? c : m;
-        });
+        choix = valides.reduce((m, c) => (meilleureQue(c.r, m.r) ? c : m));
       }
       const meilleureSeule = choix;
       comparaison = essais.map((e) => ({ longueur: e.l, nb: e.c ? e.c.r.nbBarresDefaut : null, total: e.c ? achete(e.c.r) : null, retenue: false }));
@@ -238,14 +243,9 @@ export function optimiserParProfil(
       if (valides.length > 0 && longueursDisponibles.length > 1) {
         const seuil = seuilPourProfil(profil, seuilsProfils, seuilChuteDefaut ?? rest.seuilChuteReutilisable);
         const melanges = valides.map((c) => ({ ...c, r: raccourcirBarres(c.r, longueursDisponibles, { margeSecurite: rest.margeSecurite, traitScie: rest.traitScie, positionMarge: rest.positionMarge ?? "debut", seuil }) }));
-        const meilleur = melanges.reduce((m, c) => {
-          const a = achete(c.r), b = achete(m.r);
-          if (a !== b) return a < b ? c : m;
-          if (c.r.nbBarresDefaut !== m.r.nbBarresDefaut) return c.r.nbBarresDefaut < m.r.nbBarresDefaut ? c : m;
-          return plusGrandeChuteReutilisable(c.r) > plusGrandeChuteReutilisable(m.r) ? c : m;
-        });
+        const meilleur = melanges.reduce((m, c) => (meilleureQue(c.r, m.r) ? c : m));
         const tousMemeLongueur = new Set(meilleur.r.barres.filter((b) => b.origine === "defaut").map((b) => b.longueurBrute)).size <= 1;
-        if (!tousMemeLongueur && achete(meilleur.r) < achete(meilleureSeule.r) - 1e-9) {
+        if (!tousMemeLongueur && meilleureQue(meilleur.r, meilleureSeule.r, true)) {
           const lMax = Math.max(...meilleur.r.barres.filter((b) => b.origine === "defaut").map((b) => b.longueurBrute));
           choix = { ...meilleur, lb: lMax };
           comparaison.push({ longueur: 0, detail: detailBarres(meilleur.r), nb: meilleur.r.nbBarresDefaut, total: achete(meilleur.r), retenue: true });

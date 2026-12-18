@@ -74,3 +74,22 @@ test("melange : 3,4 m de pieces -> une 3000 + une 1000 plutot que 2 x 2000 ou 2 
     expect(b.longueurUtilisee + (n - 1) * 3).toBeLessThanOrEqual(b.longueurBarre + 1e-9);
   }
 });
+
+test("500 tiges de 450 (1000/2000/3000) : le melange donne 84 barres pour 250 000 mm, quel que soit le critere", () => {
+  const p = pieces([[450, 500]]);
+  const o = { ...base, longueurBarreDefaut: 6000, longueursDisponibles: [1000, 2000, 3000] };
+  for (const critereLongueur of ["matiere", "barres"]) {
+    const r = optimiserParProfil(p, {}, { ...o, critereLongueur });
+    expect(r.nbBarresDefaut).toBe(84);
+    expect(lignesCommande(r, 6000).map((l) => [l.nb, l.longueurBarre])).toEqual([[83, 3000], [1, 1000]]);
+  }
+});
+
+test("critere : moins de matiere (2 x 2500) ou moins de barres (1 x 6000)", () => {
+  const p = pieces([[450, 7]]);
+  const o = { ...base, longueurBarreDefaut: 6000, longueursDisponibles: [2500, 6000] };
+  const m = optimiserParProfil(p, {}, { ...o, critereLongueur: "matiere" });
+  expect([m.nbBarresDefaut, m.longueurTotale]).toEqual([2, 5000]);
+  const b = optimiserParProfil(p, {}, { ...o, critereLongueur: "barres" });
+  expect([b.nbBarresDefaut, b.longueurTotale]).toEqual([1, 6000]);
+});

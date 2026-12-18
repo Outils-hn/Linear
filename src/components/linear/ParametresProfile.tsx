@@ -17,13 +17,13 @@ import { useFichesProfils } from "@/lib/fiches-profils";
 /** Carte « Parametres du profile » (barre, marge, trait de scie, strategie). */
 export function ParametresProfile({ app }: { app: LinearApp }) {
   const { carte: fiches, lier: lierFiche } = useFichesProfils();
-  const { longueursTexte, setLongueursTexte, longueursDisponibles, erreursChamps, longueurBarre, longueurUtile, longueursProfils, margeSecurite, marquerVide, methodeCoupe, positionMarge, profilsNommes, resultat, setLongueurBarre, setLongueursProfils, setMargeSecurite, setMethodeCoupe, setPositionMarge, setResultat, setSeuilChute, setSeuilsProfils, setStrategie, setTraitScie, seuilChute, seuilsProfils, stock, strategie, traitScie } = app;
+  const { critereLongueur, setCritereLongueur, longueursTexte, setLongueursTexte, longueursDisponibles, erreursChamps, longueurBarre, longueurUtile, longueursProfils, margeSecurite, marquerVide, methodeCoupe, positionMarge, profilsNommes, resultat, setLongueurBarre, setLongueursProfils, setMargeSecurite, setMethodeCoupe, setPositionMarge, setResultat, setSeuilChute, setSeuilsProfils, setStrategie, setTraitScie, seuilChute, seuilsProfils, stock, strategie, traitScie } = app;
   // Replie par defaut : ces reglages changent rarement. Ils s'ouvrent seuls si un champ est en erreur.
   const [ouvert, setOuvert] = useState(false);
   const enErreur = [...erreursChamps].some((k) => !k.startsWith("piece-") && !k.startsWith("stock-"));
   useEffect(() => { if (enErreur) setOuvert(true); }, [enErreur]);
   const resume = [
-    longueursDisponibles.length > 0 ? `Barres ${longueursDisponibles.map((l) => fmt(l)).join(" / ")} mm (la moins gaspilleuse)` : `Barre ${fmt(longueurBarre)} mm`,
+    longueursDisponibles.length > 0 ? `Barres ${longueursDisponibles.map((l) => fmt(l)).join(" / ")} mm (${critereLongueur === "barres" ? "le moins de barres" : "le moins de matière"})` : `Barre ${fmt(longueurBarre)} mm`,
     `marge ${fmt(margeSecurite)} mm (${POSITION_MARGE_LABELS[positionMarge].toLowerCase()})`,
     `trait de scie ${fmt(traitScie)} mm`,
     `chute mini ${fmt(seuilChute)} mm`,
@@ -62,9 +62,21 @@ export function ParametresProfile({ app }: { app: LinearApp }) {
             <Input id="ld" inputMode="numeric" placeholder="ex. 1000, 2000, 3000" value={longueursTexte} onChange={(e) => setLongueursTexte(e.target.value)} />
             <span aria-hidden="true">mm</span>
           </div>
+          {longueursDisponibles.length > 0 && (
+            <>
+              <Label htmlFor="critere-longueur">Je veux acheter…</Label>
+              <Select value={critereLongueur} onValueChange={(v) => setCritereLongueur(v === "barres" ? "barres" : "matiere")}>
+                <SelectTrigger id="critere-longueur"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="matiere">le moins de matière</SelectItem>
+                  <SelectItem value="barres">le moins de barres (moins de manutention)</SelectItem>
+                </SelectContent>
+              </Select>
+            </>
+          )}
           <p className="text-xs text-muted-foreground">
             {longueursDisponibles.length > 0
-              ? "Linear essaie chaque longueur et garde celle qui fait acheter le moins de matière (la barre de base n'est alors pas utilisée)."
+              ? "Linear essaie chaque longueur (et leurs mélanges) et garde la meilleure selon ce critère ; la barre de base n'est alors pas utilisée."
               : "Laisse vide pour n'utiliser que la barre de base."}
           </p>
         </div>

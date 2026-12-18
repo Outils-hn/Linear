@@ -7,6 +7,6 @@ test("reglages absents ou abimes : valeurs par defaut", () => {
 });
 
 test("reglages valides : gardes tels quels", () => {
-  const r = { longueurBarre: 6500, margeSecurite: 0, positionMarge: "deux-bouts", traitScie: 4, seuilChute: 300, methodeCoupe: "ruban", strategie: "priorite-stock", longueursDisponibles: "1000, 2000, 3000" };
+  const r = { longueurBarre: 6500, margeSecurite: 0, positionMarge: "deux-bouts", traitScie: 4, seuilChute: 300, methodeCoupe: "ruban", strategie: "priorite-stock", longueursDisponibles: "1000, 2000, 3000", critereLongueur: "barres" };
   expect(normaliserReglages(r)).toEqual(r);
 });
