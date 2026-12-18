@@ -202,9 +202,9 @@ export function ParametresProfile({ app }: { app: LinearApp }) {
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground">
-            {strategie === "min-barres" && "Utilise le moins de barres possible à partir de la barre de base."}
+            {strategie === "min-barres" && "Utilise le moins de barres possible."}
             {strategie === "priorite-stock" &&
-              "Place d'abord les coupes dans les chutes et barres disponibles, complète avec la barre de base."}
+              "Chutes et stock d'abord, puis barre neuve."}
           </p>
         </div>
       </CardContent>}
