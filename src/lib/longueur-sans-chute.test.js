@@ -5,9 +5,16 @@ test("tige de 450 dans une barre de 3000, trait de 5 mm : 6 pieces, 495,8 mm san
   const r = longueurSansChute(3000, 450, 5);
   expect(r.n).toBe(6);
   expect(r.longueur).toBe(495.8);
-  expect(r.chuteActuelle).toBe(3000 - 6 * 450 - 5 * 5); // 275
+  expect(r.chuteActuelle).toBe(270); // 275 de reste - 5 mm de la derniere coupe
   // verification : 6 x 495,8 + 5 x 5 = 3000 (a 0,2 mm pres, par defaut)
   expect(6 * 495.8 + 5 * 5).toBeLessThanOrEqual(3000);
+});
+
+test("pieces de 320, trait de 5 mm : 9 par barre, 75 mm de chute (comme le schema)", () => {
+  const r = longueurSansChute(3000, 320, 5);
+  expect(r.n).toBe(9);
+  expect(r.chuteActuelle).toBe(75);
+  expect(r.longueur).toBe(328.8); // (3000 - 8 x 5) / 9 = 328,88
 });
 
 test("trait de 3 mm : 497,5 mm", () => {

@@ -18,7 +18,9 @@ export function longueurSansChute(barreUtile: number, piece: number, trait: numb
   const n = Math.floor((barreUtile + ts + 1e-9) / (piece + ts));
   if (n < 1) return null;
   const longueur = Math.floor(((barreUtile - (n - 1) * ts) / n) * 10 + 1e-9) / 10;
-  const chuteActuelle = barreUtile - n * piece - (n - 1) * ts;
+  // Reste apres les pieces et les traits entre elles ; s'il en reste, une derniere coupe (un trait de plus) separe la chute
+  const reste = barreUtile - n * piece - (n - 1) * ts;
+  const chuteActuelle = reste > 1e-9 ? Math.max(0, reste - ts) : 0;
   if (longueur - piece < 1) return null;
   return { n, longueur, chuteActuelle };
 }
