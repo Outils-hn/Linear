@@ -13,11 +13,13 @@ export interface Reglages {
   seuilChute: number;
   methodeCoupe: MethodeCoupe;
   strategie: Strategie;
+  /** Longueurs de barre en vente, saisies telles quelles (« 1000, 2000, 3000 ») ; vide = barre de base seule. */
+  longueursDisponibles: string;
 }
 
 export const REGLAGES_DEFAUT: Reglages = {
   longueurBarre: 6000, margeSecurite: 100, positionMarge: "debut", traitScie: 3,
-  seuilChute: 500, methodeCoupe: "butee", strategie: "min-barres",
+  seuilChute: 500, methodeCoupe: "butee", strategie: "min-barres", longueursDisponibles: "",
 };
 
 const positif = (v: unknown, defaut: number, zeroOk = true) =>
@@ -34,6 +36,7 @@ export function normaliserReglages(brut: unknown): Reglages {
     seuilChute: positif(r.seuilChute, REGLAGES_DEFAUT.seuilChute),
     methodeCoupe: lireMethodeCoupe(r.methodeCoupe),
     strategie: r.strategie === "priorite-stock" ? "priorite-stock" : "min-barres",
+    longueursDisponibles: typeof r.longueursDisponibles === "string" ? r.longueursDisponibles.slice(0, 80) : "",
   };
 }
 

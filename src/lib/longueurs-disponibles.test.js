@@ -1,0 +1,53 @@
+import { expect, test } from "bun:test";
+import { optimiserParProfil, lireLongueursDisponibles, lignesCommande, piecesTropLongues } from "./multi-profil";
+
+const base = { margeSecurite: 0, positionMarge: "debut", traitScie: 3, strategie: "min-barres", stock: [] };
+const pieces = (liste) => liste.map(([longueur, quantite], i) => ({ id: String(i), nom: `P${i}`, longueur, quantite, profil: "" }));
+
+test("lecture de la saisie : virgules, points-virgules, espaces, doublons, valeurs fausses", () => {
+  expect(lireLongueursDisponibles("1000, 2000 ; 3000")).toEqual([1000, 2000, 3000]);
+  expect(lireLongueursDisponibles("3000 1000 1000 abc -5 0")).toEqual([1000, 3000]);
+  expect(lireLongueursDisponibles("")).toEqual([]);
+});
+
+test("sans liste : comportement inchange (barre de base)", () => {
+  const r = optimiserParProfil(pieces([[900, 3]]), {}, { ...base, longueurBarreDefaut: 2000 });
+  expect(r.profils[0].longueurBarre).toBe(2000);
+  expect(r.profils[0].comparaison).toBeUndefined();
+});
+
+test("choisit la longueur qui fait acheter le moins de matiere", () => {
+  // 3 x 900 (+ traits) : 1 barre de 3000, ou 2 de 2000 (4000), ou 3 de 1000 (3000)
+  const r = optimiserParProfil(pieces([[900, 3]]), {}, { ...base, longueurBarreDefaut: 6000, longueursDisponibles: [1000, 2000, 3000] });
+  const rp = r.profils[0];
+  expect(rp.longueurBarre).toBe(3000);
+  expect(lignesCommande(r, 6000)[0]).toMatchObject({ nb: 1, longueurBarre: 3000 });
+  expect(rp.comparaison.map((c) => [c.longueur, c.nb, c.total])).toEqual([[1000, 3, 3000], [2000, 2, 4000], [3000, 1, 3000]]);
+  expect(rp.comparaison.filter((c) => c.retenue).length).toBe(1);
+});
+
+test("egalite de matiere : moins de barres", () => {
+  // 3 x 900 : 3 x 1000 = 3000 et 1 x 3000 = 3000 -> la 3000 (1 barre)
+  const r = optimiserParProfil(pieces([[900, 3]]), {}, { ...base, longueurBarreDefaut: 6000, longueursDisponibles: [1000, 3000] });
+  expect(r.profils[0].longueurBarre).toBe(3000);
+});
+
+test("ecarte une longueur trop courte pour la plus grande piece", () => {
+  const r = optimiserParProfil(pieces([[1500, 2]]), {}, { ...base, longueurBarreDefaut: 6000, longueursDisponibles: [1000, 2000, 3000] });
+  const rp = r.profils[0];
+  expect(rp.comparaison[0]).toMatchObject({ longueur: 1000, nb: null, retenue: false });
+  expect(rp.longueurBarre).toBe(2000); // 2 x 2000 = 4000 mm achetes, contre 2 x 3000 = 6000
+});
+
+test("longueur imposee pour un profil : la liste ne s'applique pas a lui", () => {
+  const p = pieces([[900, 3]]).map((x) => ({ ...x, profil: "Tige" }));
+  const r = optimiserParProfil(p, { Tige: 1000 }, { ...base, longueurBarreDefaut: 6000, longueursDisponibles: [2000, 3000] });
+  expect(r.profils[0].longueurBarre).toBe(1000);
+  expect(r.profils[0].comparaison).toBeUndefined();
+});
+
+test("piece trop longue : jugee sur la plus grande longueur de la liste", () => {
+  const opts = { longueurBarreDefaut: 500, margeSecurite: 0, longueursDisponibles: [1000, 3000] };
+  expect(piecesTropLongues(pieces([[2500, 1]]), {}, opts)).toEqual([]);
+  expect(piecesTropLongues(pieces([[3500, 1]]), {}, opts).length).toBe(1);
+});

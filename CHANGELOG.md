@@ -4,6 +4,10 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.54 — 18 décembre 2026
+
+- Nouveauté : dans les paramètres, tu peux saisir plusieurs longueurs de barre en vente (ex. 1000, 2000, 3000). Linear essaie chacune et garde celle qui fait acheter le moins de matière ; le tableau de comparaison est affiché sous les résultats et rappelé dans le PDF. Un profilé dont tu fixes toi-même la longueur n'est pas concerné.
+
 ## 3.53 — 11 décembre 2026
 
 - Nouveauté : les flèches de tri sont aussi sur « Repère » et « Quantité » (Repère : A → Z d'abord). L'ordre choisi dans « Pièces à couper » est repris dans le récapitulatif du PDF, et le sens choisi pour les chutes aussi. Sans tri choisi, le récapitulatif reste classé par longueur décroissante.

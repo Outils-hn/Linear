@@ -166,8 +166,10 @@ export async function exporterPDF(
   y += 5;
   doc.setFont("PlexSans", "normal");
   doc.setFontSize(9);
-  const ligneLongueur =
-    margeSecurite > 0
+  const compare = resultat.profils.find((rp) => rp.comparaison)?.comparaison;
+  const ligneLongueur = compare
+    ? `Barres comparées : ${compare.map((c) => fmt(c.longueur)).join(" / ")} mm (celle qui fait acheter le moins de matière est retenue)`
+    : margeSecurite > 0
       ? `Barre de base : ${fmt(longueurBarreBrute)} mm (calculé sur ${fmt(longueurBarreUtile)} mm après marge)`
       : `Barre de base : ${fmt(longueurBarreBrute)} mm`;
   doc.text(ligneLongueur, margin, y);

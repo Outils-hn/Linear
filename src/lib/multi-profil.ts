@@ -10,6 +10,27 @@ export interface ResultatProfil {
   /** Borne minimale théorique de barres pour ce profilé. */
   borneMin: number;
   smartCut: boolean;
+  /** Si plusieurs longueurs de barre sont proposees : le bilan de chacune (la retenue est marquee). */
+  comparaison?: ComparaisonLongueur[];
+}
+
+export interface ComparaisonLongueur {
+  longueur: number;
+  /** Barres neuves a acheter avec cette longueur (null : une piece est trop longue pour elle). */
+  nb: number | null;
+  /** Matiere achetee en tout (mm). */
+  total: number | null;
+  retenue: boolean;
+}
+
+/** Texte saisi (« 1000, 2000 ; 3000 ») -> liste de longueurs positives, sans doublon, triee. */
+export function lireLongueursDisponibles(texte: string): number[] {
+  const out = new Set<number>();
+  for (const m of texte.replace(/\s(?=\d{3}\b)/g, "").split(/[;,\s/]+/)) {
+    const v = Number(m.replace(",", "."));
+    if (Number.isFinite(v) && v > 0) out.add(v);
+  }
+  return [...out].sort((a, b) => a - b);
 }
 
 export type ResultatMulti = ResultatOptimisation & { profils: ResultatProfil[]; borneMin: number; optimal: boolean };
@@ -72,7 +93,7 @@ export interface PieceTropLongue {
 export function piecesTropLongues(
   pieces: Piece[],
   longueurs: Record<string, number>,
-  options: { longueurBarreDefaut: number; margeSecurite: number; stock?: OptionsOptimisation["stock"] },
+  options: { longueurBarreDefaut: number; margeSecurite: number; stock?: OptionsOptimisation["stock"]; longueursDisponibles?: number[] },
 ): PieceTropLongue[] {
   const profils = listeProfils(pieces);
   const profilStock = profils.includes("") ? "" : profils[0];
@@ -80,7 +101,10 @@ export function piecesTropLongues(
   for (const p of pieces) {
     if (!(p.longueur > 0) || !(p.quantite > 0)) continue;
     const profil = nomProfil(p.profil);
-    const utileDefaut = Math.max(0, longueurPourProfil(profil, longueurs, options.longueurBarreDefaut) - options.margeSecurite);
+    const imposee = nomProfil(profil) && longueurs[nomProfil(profil)] > 0;
+    const dispo = options.longueursDisponibles ?? [];
+    const brute = !imposee && dispo.length > 0 ? Math.max(...dispo) : longueurPourProfil(profil, longueurs, options.longueurBarreDefaut);
+    const utileDefaut = Math.max(0, brute - options.margeSecurite);
     const utilesStock = profil === profilStock
       ? (options.stock ?? []).filter((s) => s.quantite > 0 && s.longueur > 0)
           .map((s) => s.longueur - (s.appliquerMarge === false ? 0 : options.margeSecurite))
@@ -97,40 +121,69 @@ const plusGrandeChuteReutilisable =(r: ResultatOptimisation) =>
 export function optimiserParProfil(
   pieces: Piece[],
   longueurs: Record<string, number>,
-  options: Omit<OptionsOptimisation, "longueurBarreUtileDefaut" | "longueurBarreBruteDefaut"> & { longueurBarreDefaut: number; seuilsProfils?: Record<string, number>; seuilChuteDefaut?: number },
+  options: Omit<OptionsOptimisation, "longueurBarreUtileDefaut" | "longueurBarreBruteDefaut"> & { longueurBarreDefaut: number; seuilsProfils?: Record<string, number>; seuilChuteDefaut?: number; longueursDisponibles?: number[] },
 ): ResultatMulti {
-  const { longueurBarreDefaut, seuilsProfils = {}, seuilChuteDefaut, ...rest } = options;
+  const { longueurBarreDefaut, seuilsProfils = {}, seuilChuteDefaut, longueursDisponibles = [], ...rest } = options;
   const profils = listeProfils(pieces);
   const profilStock = profils.includes("") ? "" : profils[0];
   const res: ResultatProfil[] = [];
   let index = 0;
   for (const profil of profils) {
-    const lb = longueurPourProfil(profil, longueurs, longueurBarreDefaut);
     const pp = pieces.filter((p) => nomProfil(p.profil) === profil);
-    const opts: OptionsOptimisation = {
+    const calcul = (lb: number) => {
+      const opts: OptionsOptimisation = {
         ...rest,
         longueurBarreBruteDefaut: lb,
         longueurBarreUtileDefaut: Math.max(0, lb - rest.margeSecurite),
         stock: profil === profilStock ? rest.stock : [],
         seuilChuteReutilisable: seuilPourProfil(profil, seuilsProfils, seuilChuteDefaut ?? rest.seuilChuteReutilisable),
         modeUltra: false,
+      };
+      const stockUtiles = (opts.stock ?? []).filter((s) => s.quantite > 0).map((s) => s.longueur - (s.appliquerMarge === false ? 0 : rest.margeSecurite));
+      const borne = borneMinimale(pp, Math.max(opts.longueurBarreUtileDefaut, ...stockUtiles), rest.traitScie);
+      let r = optimiser(pp, opts);
+      let smartCut = false;
+      // Ultra explose en memoire au-dela d'une centaine de longueurs differentes : on garde alors le calcul rapide.
+      const nbLongueurs = new Set(pp.map((p) => p.longueur)).size;
+      if (r.nbBarres > borne && rest.strategie === "min-barres" && nbLongueurs <= MAX_LONGUEURS_ULTRA) {
+        smartCut = true;
+        const u = optimiser(pp, { ...opts, modeUltra: true });
+        if (u.nbBarres < r.nbBarres || (u.nbBarres === r.nbBarres && plusGrandeChuteReutilisable(u) > plusGrandeChuteReutilisable(r))) r = u;
+      }
+      return { lb, r, borne, smartCut };
     };
-    const stockUtiles = (opts.stock ?? []).filter((s) => s.quantite > 0).map((s) => s.longueur - (s.appliquerMarge === false ? 0 : rest.margeSecurite));
-    const borne = borneMinimale(pp, Math.max(opts.longueurBarreUtileDefaut, ...stockUtiles), rest.traitScie);
-    let r = optimiser(pp, opts);
-    let smartCut = false;
-    // Ultra explose en memoire au-dela d'une centaine de longueurs differentes : on garde alors le calcul rapide.
-    const nbLongueurs = new Set(pp.map((p) => p.longueur)).size;
-    if (r.nbBarres > borne && rest.strategie === "min-barres" && nbLongueurs <= MAX_LONGUEURS_ULTRA) {
-      smartCut = true;
-      const u = optimiser(pp, { ...opts, modeUltra: true });
-      if (u.nbBarres < r.nbBarres || (u.nbBarres === r.nbBarres && plusGrandeChuteReutilisable(u) > plusGrandeChuteReutilisable(r))) r = u;
+    // Matiere neuve achetee (les barres du stock ne comptent pas)
+    const achete = (r: ResultatOptimisation) => r.barres.filter((b) => b.origine === "defaut").reduce((t, b) => t + b.longueurBrute, 0);
+    const imposee = profil !== "" && longueurs[profil] > 0;
+    let choix: ReturnType<typeof calcul>;
+    let comparaison: ComparaisonLongueur[] | undefined;
+    if (!imposee && longueursDisponibles.length > 0) {
+      // Plusieurs longueurs en vente : on essaie chacune et on garde celle qui fait acheter le moins de matiere
+      // (a egalite : moins de barres, puis la plus grande chute reutilisable).
+      const plusLongue = Math.max(0, ...pp.filter((p) => p.longueur > 0 && p.quantite > 0).map((p) => p.longueur));
+      const essais = longueursDisponibles.map((l) => ({ l, ok: l - rest.margeSecurite >= plusLongue, c: l - rest.margeSecurite >= plusLongue ? calcul(l) : null }));
+      const valides = essais.filter((e) => e.c !== null).map((e) => e.c!);
+      if (valides.length === 0) {
+        // Aucune longueur ne convient : on calcule avec la plus grande (les pieces trop longues sont signalees avant le calcul)
+        choix = calcul(Math.max(...longueursDisponibles));
+      } else {
+        choix = valides.reduce((m, c) => {
+          const a = achete(c.r), b = achete(m.r);
+          if (a !== b) return a < b ? c : m;
+          if (c.r.nbBarresDefaut !== m.r.nbBarresDefaut) return c.r.nbBarresDefaut < m.r.nbBarresDefaut ? c : m;
+          return plusGrandeChuteReutilisable(c.r) > plusGrandeChuteReutilisable(m.r) ? c : m;
+        });
+      }
+      comparaison = essais.map((e) => ({ longueur: e.l, nb: e.c ? e.c.r.nbBarresDefaut : null, total: e.c ? achete(e.c.r) : null, retenue: e.c === choix }));
+    } else {
+      choix = calcul(longueurPourProfil(profil, longueurs, longueurBarreDefaut));
     }
+    const { lb, r, borne, smartCut } = choix;
     for (const b of r.barres) {
       b.index = ++index;
       b.profil = profil;
     }
-    res.push({ profil, longueurBarre: lb, resultat: r, borneMin: borne, smartCut });
+    res.push({ profil, longueurBarre: lb, resultat: r, borneMin: borne, smartCut, comparaison });
   }
   const barres = res.flatMap((p) => p.resultat.barres);
   const sum = (k: keyof ResultatOptimisation) => res.reduce((s, p) => s + (p.resultat[k] as number), 0);
