@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ecrireReglages, lireReglages } from "@/lib/reglages";
 import { toast } from "sonner";
 import { type PositionMarge, type Piece, type Strategie, type StockBarre } from "@/lib/optimizer";
-import { listeProfils, seuilPourProfil, piecesTropLongues, type ResultatMulti } from "@/lib/multi-profil";
+import { listeProfils, seuilPourProfil, piecesTropLongues, lireLongueursDisponibles, type ResultatMulti } from "@/lib/multi-profil";
 import { optionsChutesDefaut, lireOptionsChutes, type OptionsChutesPDF } from "@/lib/offcut-settings";
 import { lireMethodeCoupe, type MethodeCoupe } from "@/lib/cut-method";
 import { exporterPDF } from "@/lib/export-pdf";
@@ -68,11 +68,13 @@ export function useLinearApp(profileId: string) {
   const [longueursProfils, setLongueursProfils] = useState<Record<string, number>>({});
   const [seuilsProfils, setSeuilsProfils] = useState<Record<string, number>>({});
   const [seuilChute, setSeuilChute] = useState(reglagesInitiaux.seuilChute);
+  const [longueursTexte, setLongueursTexte] = useState(reglagesInitiaux.longueursDisponibles);
+  const longueursDisponibles = useMemo(() => lireLongueursDisponibles(longueursTexte), [longueursTexte]);
   const [chutesPDF, setChutesPDF] = useState<OptionsChutesPDF>(optionsChutesDefaut);
   const [methodeCoupe, setMethodeCoupe] = useState<MethodeCoupe>(reglagesInitiaux.methodeCoupe);
   useEffect(() => {
-    ecrireReglages({ longueurBarre, margeSecurite, positionMarge, traitScie, seuilChute, methodeCoupe, strategie });
-  }, [longueurBarre, margeSecurite, positionMarge, traitScie, seuilChute, methodeCoupe, strategie]);
+    ecrireReglages({ longueurBarre, margeSecurite, positionMarge, traitScie, seuilChute, methodeCoupe, strategie, longueursDisponibles: longueursTexte });
+  }, [longueurBarre, margeSecurite, positionMarge, traitScie, seuilChute, methodeCoupe, strategie, longueursTexte]);
   const [statutMatiere, setStatutMatiere] = useState<StatutMatiere>(() => lireStatutMatiere());
   const [pdfWarnOpen, setPdfWarnOpen] = useState(false);
   const [verifCtx, setVerifCtx] = useState<{ pieces: Piece[]; traitScie: number } | null>(null);
@@ -109,7 +111,7 @@ export function useLinearApp(profileId: string) {
   // pas pendant qu'on modifie la liste (et les resultats n'ont pas a se redessiner a chaque frappe)
   const piecesCalcul = verifCtx?.pieces ?? pieces;
   const idsCalcul = useMemo(() => piecesCalcul.map((p) => p.id), [piecesCalcul]);
-  const empreinteActuelle = empreinteCalcul({ pieces, stock, longueurBarre, margeSecurite, traitScie, strategie, longueursProfils, seuilsProfils, seuilChute });
+  const empreinteActuelle = empreinteCalcul({ pieces, stock, longueurBarre, margeSecurite, traitScie, strategie, longueursProfils, seuilsProfils, seuilChute, longueursDisponibles });
   const perime = !!resultat && empreinteResultat !== null && empreinteResultat !== empreinteActuelle;
   const longueurUtile = Math.max(0, longueurBarre - margeSecurite);
 
@@ -244,6 +246,7 @@ export function useLinearApp(profileId: string) {
       longueursProfils: overrides?.longueursProfils ?? longueursProfils,
       seuilsProfils: overrides?.seuilsProfils ?? seuilsProfils,
       seuilChute: overrides?.seuilChute ?? seuilChute,
+      longueursDisponibles,
     }));
     // Le contexte du calcul (pieces, empreinte) n'est applique qu'avec son resultat (voir appliquer)
     // Calcul dans un fil separe : l'ecran reste fluide meme avec des milliers de pieces
@@ -256,6 +259,7 @@ export function useLinearApp(profileId: string) {
       stock: st === "priorite-stock" ? s : [],
       seuilsProfils: overrides?.seuilsProfils ?? seuilsProfils,
       seuilChuteDefaut: overrides?.seuilChute ?? seuilChute,
+      longueursDisponibles,
     }).then((r) => ({ r, ctx, empreinte }));
   };
 
@@ -311,6 +315,7 @@ export function useLinearApp(profileId: string) {
       longueurBarreDefaut: longueurBarre,
       margeSecurite,
       stock: strategie === "priorite-stock" ? stock : [],
+      longueursDisponibles,
     });
     if (tropLongues.length > 0) {
       setErreursChamps(new Set(tropLongues.map((p) => `piece-${p.id}-longueur`)));
@@ -577,6 +582,7 @@ export function useLinearApp(profileId: string) {
     dateProjet,
     setDateProjet,
     longueurBarre,
+    longueursTexte, setLongueursTexte, longueursDisponibles,
     setLongueurBarre,
     margeSecurite,
     setMargeSecurite,

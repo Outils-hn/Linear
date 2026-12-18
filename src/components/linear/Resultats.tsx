@@ -60,6 +60,18 @@ export function Resultats({ app }: { app: LinearApp }) {
             <p className="mt-1 text-[56px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-foreground">{fmt(resultat.rendement, 1)}<span className="text-2xl text-muted-foreground"> %</span></p>
           </div>
         </div>
+        {resultat.profils.filter((rp) => rp.comparaison).map((rp) => (
+          <div key={rp.profil} className="mt-4 text-xs tabular-nums text-muted-foreground">
+            <p className="font-medium text-foreground">Longueurs comparées{resultat.profils.length > 1 ? ` · ${libelleProfil(rp.profil)}` : ""}</p>
+            <ul className="mt-1 space-y-0.5">
+              {rp.comparaison!.map((c) => (
+                <li key={c.longueur} className={c.retenue ? "font-semibold text-foreground" : ""}>
+                  {fmt(c.longueur)} mm : {c.nb === null ? "trop courte pour une pièce" : `${fmt(c.nb)} barre${c.nb > 1 ? "s" : ""}, ${fmt(c.total ?? 0)} mm achetés`}{c.retenue ? " ← retenue" : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
         <p className="mt-4 text-xs tabular-nums text-muted-foreground">{fmt(resultat.longueurUtile)} mm de pièces / {fmt(resultat.longueurTotale)} mm {resultat.nbBarresStock > 0 ? `de barres (dont ${fmt(longueurDuStock(resultat))} mm du stock)` : "achetés"}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">

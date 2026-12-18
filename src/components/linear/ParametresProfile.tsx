@@ -3,6 +3,7 @@ import { Label } from "@/components/ui/label";
 import { useEffect, useState } from "react";
 import { ChevronUp, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { POSITION_MARGE_LABELS, type PositionMarge, type Strategie } from "@/lib/optimizer";
@@ -16,13 +17,13 @@ import { useFichesProfils } from "@/lib/fiches-profils";
 /** Carte « Parametres du profile » (barre, marge, trait de scie, strategie). */
 export function ParametresProfile({ app }: { app: LinearApp }) {
   const { carte: fiches, lier: lierFiche } = useFichesProfils();
-  const { erreursChamps, longueurBarre, longueurUtile, longueursProfils, margeSecurite, marquerVide, methodeCoupe, positionMarge, profilsNommes, resultat, setLongueurBarre, setLongueursProfils, setMargeSecurite, setMethodeCoupe, setPositionMarge, setResultat, setSeuilChute, setSeuilsProfils, setStrategie, setTraitScie, seuilChute, seuilsProfils, stock, strategie, traitScie } = app;
+  const { longueursTexte, setLongueursTexte, longueursDisponibles, erreursChamps, longueurBarre, longueurUtile, longueursProfils, margeSecurite, marquerVide, methodeCoupe, positionMarge, profilsNommes, resultat, setLongueurBarre, setLongueursProfils, setMargeSecurite, setMethodeCoupe, setPositionMarge, setResultat, setSeuilChute, setSeuilsProfils, setStrategie, setTraitScie, seuilChute, seuilsProfils, stock, strategie, traitScie } = app;
   // Replie par defaut : ces reglages changent rarement. Ils s'ouvrent seuls si un champ est en erreur.
   const [ouvert, setOuvert] = useState(false);
   const enErreur = [...erreursChamps].some((k) => !k.startsWith("piece-") && !k.startsWith("stock-"));
   useEffect(() => { if (enErreur) setOuvert(true); }, [enErreur]);
   const resume = [
-    `Barre ${fmt(longueurBarre)} mm`,
+    longueursDisponibles.length > 0 ? `Barres ${longueursDisponibles.map((l) => fmt(l)).join(" / ")} mm (la moins gaspilleuse)` : `Barre ${fmt(longueurBarre)} mm`,
     `marge ${fmt(margeSecurite)} mm (${POSITION_MARGE_LABELS[positionMarge].toLowerCase()})`,
     `trait de scie ${fmt(traitScie)} mm`,
     `chute mini ${fmt(seuilChute)} mm`,
@@ -54,6 +55,18 @@ export function ParametresProfile({ app }: { app: LinearApp }) {
           />
             <span aria-hidden="true">mm</span>
           </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="ld">Longueurs de barre en vente (facultatif)</Label>
+          <div className="parameter-measure">
+            <Input id="ld" inputMode="numeric" placeholder="ex. 1000, 2000, 3000" value={longueursTexte} onChange={(e) => setLongueursTexte(e.target.value)} />
+            <span aria-hidden="true">mm</span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {longueursDisponibles.length > 0
+              ? "Linear essaie chaque longueur et garde celle qui fait acheter le moins de matière (la barre de base n'est alors pas utilisée)."
+              : "Laisse vide pour n'utiliser que la barre de base."}
+          </p>
         </div>
         <div className="space-y-2">
           <Label htmlFor="ms">Marge de rafraîchissement / sécurité</Label>
