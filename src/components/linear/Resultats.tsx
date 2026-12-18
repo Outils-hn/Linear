@@ -4,7 +4,8 @@ import { libelleStatutMatiere, detailsCommande } from "@/lib/material-status";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BarreSchema, LegendeBarres } from "@/components/BarreSchema";
-import { libelleProfil, lignesCommande, longueurDuStock, texteStock } from "@/lib/multi-profil";
+import { libelleProfil, lignesCommande, longueurDuStock, nomProfil, texteStock } from "@/lib/multi-profil";
+import { longueurSansChute } from "@/lib/longueur-sans-chute";
 import { lignesReperes, RAPPEL_RUBAN } from "@/lib/cut-method";
 import { grouperBarresIdentiques, grouperCoupesConsecutives, libelleGroupe } from "@/lib/export-pdf";
 import { QualiteResultat } from "@/components/QualiteResultat";
@@ -60,6 +61,34 @@ export function Resultats({ app }: { app: LinearApp }) {
             <p className="mt-1 text-[56px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-foreground">{fmt(resultat.rendement, 1)}<span className="text-2xl text-muted-foreground"> %</span></p>
           </div>
         </div>
+        {/* Aide « zero chute » : longueur de piece qui remplirait exactement la barre (a toi de voir si ta piece peut varier) */}
+        {resultat.profils.map((rp) => {
+          const barres = rp.resultat.barres.filter((b) => b.origine === "defaut");
+          if (barres.length === 0) return null;
+          // Longueur de barre neuve la plus utilisee (utile = apres marge)
+          const nbParLongueur = new Map<number, number>();
+          for (const b of barres) nbParLongueur.set(b.longueurBarre, (nbParLongueur.get(b.longueurBarre) ?? 0) + 1);
+          const utile = [...nbParLongueur.entries()].sort((a, b) => b[1] - a[1])[0][0];
+          const brute = barres.find((b) => b.longueurBarre === utile)!.longueurBrute;
+          // Les 2 longueurs de piece qui pesent le plus dans ce profil
+          const poids = new Map<number, number>();
+          for (const p of pieces) if (nomProfil(p.profil) === rp.profil && p.longueur > 0) poids.set(p.longueur, (poids.get(p.longueur) ?? 0) + p.longueur * p.quantite);
+          const pistes = [...poids.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2)
+            .map(([l]) => ({ l, r: longueurSansChute(utile, l, traitScie) })).filter((x) => x.r !== null);
+          if (pistes.length === 0) return null;
+          return (
+            <div key={`zc-${rp.profil}`} className="mt-4 text-xs tabular-nums text-muted-foreground">
+              <p className="font-medium text-foreground">Pour zéro chute{resultat.profils.length > 1 ? ` · ${libelleProfil(rp.profil)}` : ""}</p>
+              <ul className="mt-1 space-y-0.5">
+                {pistes.map(({ l, r }) => (
+                  <li key={l}>
+                    Pièces de {fmt(l)} mm : {r!.n} par barre de {fmt(brute)} mm, avec {fmt(r!.chuteActuelle)} mm de chute. À {fmt(r!.longueur, 1)} mm, elles rempliraient la barre sans chute.
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
         {resultat.profils.filter((rp) => rp.comparaison).map((rp) => (
           <div key={rp.profil} className="mt-4 text-xs tabular-nums text-muted-foreground">
             <p className="font-medium text-foreground">Longueurs comparées{resultat.profils.length > 1 ? ` · ${libelleProfil(rp.profil)}` : ""}</p>
