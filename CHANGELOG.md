@@ -4,6 +4,10 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.57 — 18 décembre 2026
+
+- Nouveauté : dans le choix « Je veux acheter… », le texte « moins de manutention » est retiré (il reste « le moins de barres ») et l'aide est raccourcie pour que les cases restent alignées.
+
 ## 3.56 — 18 décembre 2026
 
 - Nouveauté : avec plusieurs longueurs de barre en vente, tu choisis maintenant « Je veux acheter… le moins de matière » ou « le moins de barres » (moins de manutention). Le tableau de comparaison suit le choix.
