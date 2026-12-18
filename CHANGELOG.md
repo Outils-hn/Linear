@@ -4,6 +4,10 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.61 — 18 décembre 2026
+
+- Nouveauté : l'aide « Pour zéro chute » compte maintenant le trait de la dernière coupe, donc la chute affichée est la même que sur le schéma de la barre.
+
 ## 3.60 — 18 décembre 2026
 
 - Nouveauté : sous les résultats, un bloc « Pour zéro chute » indique la longueur de pièce qui remplirait exactement la barre (trait de scie compris), si tu peux faire varier un peu tes pièces.
