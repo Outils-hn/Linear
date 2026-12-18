@@ -1,4 +1,4 @@
-import { optimiser, type OptionsOptimisation, type Piece, type ResultatOptimisation } from "./optimizer";
+import { optimiser, type BarreOptimisee, type PositionMarge, type OptionsOptimisation, type Piece, type ResultatOptimisation } from "./optimizer";
 
 /** Nombre maximal de longueurs differentes pour lancer le mode Ultra (mesure : plus de ~100 depasse 1 Go). */
 export const MAX_LONGUEURS_ULTRA = 60;
@@ -15,7 +15,10 @@ export interface ResultatProfil {
 }
 
 export interface ComparaisonLongueur {
+  /** Longueur d'une barre ; 0 pour la ligne « mélange de longueurs ». */
   longueur: number;
+  /** Pour le mélange : composition, ex. « 1 × 3000 + 1 × 1000 ». */
+  detail?: string;
   /** Barres neuves a acheter avec cette longueur (null : une piece est trop longue pour elle). */
   nb: number | null;
   /** Matiere achetee en tout (mm). */
@@ -115,6 +118,61 @@ export function piecesTropLongues(
   return out;
 }
 
+/** Totaux d'un resultat a partir de ses barres (memes formules que optimiser). */
+function retotaliser(r: ResultatOptimisation, barres: BarreOptimisee[]): ResultatOptimisation {
+  const somme = (f: (b: BarreOptimisee) => number) => barres.reduce((s, b) => s + f(b), 0);
+  const nbBarresStock = barres.filter((b) => b.origine === "stock").length;
+  const longueurTotale = somme((b) => b.longueurBrute);
+  const longueurUtile = somme((b) => b.longueurUtilisee);
+  const longueurChutes = somme((b) => b.chute);
+  const longueurChutesReutilisables = barres.filter((b) => b.chuteReutilisable).reduce((s, b) => s + b.chute, 0);
+  const consomme = longueurTotale - longueurChutesReutilisables;
+  return {
+    ...r,
+    barres, nbBarres: barres.length, nbBarresStock, nbBarresDefaut: barres.length - nbBarresStock,
+    longueurTotale, longueurUtile, longueurChutes, longueurChutesReutilisables,
+    longueurDechets: longueurChutes - longueurChutesReutilisables,
+    rendement: longueurTotale > 0 ? (longueurUtile / longueurTotale) * 100 : 0,
+    rendementHorsChutesReutilisables: consomme > 0 ? (longueurUtile / consomme) * 100 : 0,
+    longueurTraitsScie: somme((b) => b.longueurTraitsScie),
+    longueurMarges: somme((b) => b.longueurBrute - b.longueurBarre),
+    pourcentageChutes: longueurTotale > 0 ? (longueurChutes / longueurTotale) * 100 : 0,
+  };
+}
+
+/**
+ * Melange de longueurs : chaque barre NEUVE est remplacee par la plus courte des longueurs en vente
+ * qui contient encore ses pieces (les coupes ne changent pas, seule la chute raccourcit).
+ */
+function raccourcirBarres(r: ResultatOptimisation, longueurs: number[], o: { margeSecurite: number; traitScie: number; positionMarge: PositionMarge; seuil: number }): ResultatOptimisation {
+  const ts = Math.max(0, o.traitScie);
+  const barres = r.barres.map((b) => {
+    if (b.origine !== "defaut" || b.coupes.length === 0) return b;
+    const n = b.coupes.length;
+    const entre = (n - 1) * ts;
+    const besoin = b.longueurUtilisee + entre + o.margeSecurite;
+    const nouvelle = longueurs.find((l) => l >= besoin - 1e-9);
+    if (nouvelle === undefined || nouvelle >= b.longueurBrute) return b;
+    const utile = nouvelle - o.margeSecurite;
+    const reste = utile - b.longueurUtilisee - entre;
+    const traitFinal = Math.min(Math.max(0, reste), ts);
+    const chute = Math.max(0, reste - traitFinal);
+    const debut = o.positionMarge === "fin" ? 0 : o.positionMarge === "deux-bouts" ? o.margeSecurite / 2 : o.margeSecurite;
+    return {
+      ...b, longueurBrute: nouvelle, longueurBarre: utile, chute, longueurTraitsScie: entre + traitFinal,
+      coupeFinale: reste > 1e-9, margeDebut: debut, margeFin: o.margeSecurite - debut,
+      chuteReutilisable: chute > 0 && chute >= o.seuil,
+    };
+  });
+  return retotaliser(r, barres);
+}
+
+const detailBarres = (r: ResultatOptimisation) => {
+  const m = new Map<number, number>();
+  for (const b of r.barres) if (b.origine === "defaut") m.set(b.longueurBrute, (m.get(b.longueurBrute) ?? 0) + 1);
+  return [...m.entries()].sort((a, b) => b[0] - a[0]).map(([l, n]) => `${n} × ${l}`).join(" + ");
+};
+
 const plusGrandeChuteReutilisable =(r: ResultatOptimisation) =>
   r.barres.reduce((m, b) => (b.chuteReutilisable && b.chute > m ? b.chute : m), 0);
 
@@ -174,7 +232,26 @@ export function optimiserParProfil(
           return plusGrandeChuteReutilisable(c.r) > plusGrandeChuteReutilisable(m.r) ? c : m;
         });
       }
-      comparaison = essais.map((e) => ({ longueur: e.l, nb: e.c ? e.c.r.nbBarresDefaut : null, total: e.c ? achete(e.c.r) : null, retenue: e.c === choix }));
+      const meilleureSeule = choix;
+      comparaison = essais.map((e) => ({ longueur: e.l, nb: e.c ? e.c.r.nbBarresDefaut : null, total: e.c ? achete(e.c.r) : null, retenue: false }));
+      // Melange : on raccourcit les barres peu remplies. Retenu seulement s'il fait acheter strictement moins de matiere.
+      if (valides.length > 0 && longueursDisponibles.length > 1) {
+        const seuil = seuilPourProfil(profil, seuilsProfils, seuilChuteDefaut ?? rest.seuilChuteReutilisable);
+        const melanges = valides.map((c) => ({ ...c, r: raccourcirBarres(c.r, longueursDisponibles, { margeSecurite: rest.margeSecurite, traitScie: rest.traitScie, positionMarge: rest.positionMarge ?? "debut", seuil }) }));
+        const meilleur = melanges.reduce((m, c) => {
+          const a = achete(c.r), b = achete(m.r);
+          if (a !== b) return a < b ? c : m;
+          if (c.r.nbBarresDefaut !== m.r.nbBarresDefaut) return c.r.nbBarresDefaut < m.r.nbBarresDefaut ? c : m;
+          return plusGrandeChuteReutilisable(c.r) > plusGrandeChuteReutilisable(m.r) ? c : m;
+        });
+        const tousMemeLongueur = new Set(meilleur.r.barres.filter((b) => b.origine === "defaut").map((b) => b.longueurBrute)).size <= 1;
+        if (!tousMemeLongueur && achete(meilleur.r) < achete(meilleureSeule.r) - 1e-9) {
+          const lMax = Math.max(...meilleur.r.barres.filter((b) => b.origine === "defaut").map((b) => b.longueurBrute));
+          choix = { ...meilleur, lb: lMax };
+          comparaison.push({ longueur: 0, detail: detailBarres(meilleur.r), nb: meilleur.r.nbBarresDefaut, total: achete(meilleur.r), retenue: true });
+        }
+      }
+      if (!comparaison.some((c) => c.retenue)) comparaison = comparaison.map((c, i) => ({ ...c, retenue: essais[i].c === choix }));
     } else {
       choix = calcul(longueurPourProfil(profil, longueurs, longueurBarreDefaut));
     }
@@ -229,12 +306,15 @@ export interface LigneCommande {
  * Les barres et chutes deja disponibles (strategie « priorite stock ») sont annoncees a part.
  */
 export function lignesCommande(r: ResultatMulti, longueurBarreDefaut: number): LigneCommande[] {
-  if (r.profils.length > 1) {
-    return r.profils.map((rp) => ({
-      profil: libelleProfil(rp.profil), nb: rp.resultat.nbBarresDefaut, longueurBarre: rp.longueurBarre, stock: rp.resultat.nbBarresStock,
-    }));
-  }
-  return [{ profil: null, nb: r.nbBarresDefaut, longueurBarre: r.profils[0]?.longueurBarre ?? longueurBarreDefaut, stock: r.nbBarresStock }];
+  // Barres neuves regroupees par longueur : plusieurs lignes si on melange des longueurs
+  const lignesDe = (rp: ResultatProfil | undefined, resultat: ResultatOptimisation, profil: string | null): LigneCommande[] => {
+    const groupes = new Map<number, number>();
+    for (const b of resultat.barres) if (b.origine === "defaut") groupes.set(b.longueurBrute, (groupes.get(b.longueurBrute) ?? 0) + 1);
+    if (groupes.size <= 1) return [{ profil, nb: resultat.nbBarresDefaut, longueurBarre: rp?.longueurBarre ?? longueurBarreDefaut, stock: resultat.nbBarresStock }];
+    return [...groupes.entries()].sort((x, y) => y[0] - x[0]).map(([l, n], i) => ({ profil, nb: n, longueurBarre: l, stock: i === 0 ? resultat.nbBarresStock : 0 }));
+  };
+  if (r.profils.length > 1) return r.profils.flatMap((rp) => lignesDe(rp, rp.resultat, libelleProfil(rp.profil)));
+  return lignesDe(r.profils[0], r.profils[0]?.resultat ?? r, null);
 }
 
 /** Longueur totale des barres et chutes prises dans le stock (mm). */

@@ -66,7 +66,7 @@ export function Resultats({ app }: { app: LinearApp }) {
             <ul className="mt-1 space-y-0.5">
               {rp.comparaison!.map((c) => (
                 <li key={c.longueur} className={c.retenue ? "font-semibold text-foreground" : ""}>
-                  {fmt(c.longueur)} mm : {c.nb === null ? "trop courte pour une pièce" : `${fmt(c.nb)} barre${c.nb > 1 ? "s" : ""}, ${fmt(c.total ?? 0)} mm achetés`}{c.retenue ? " ← retenue" : ""}
+                  {c.longueur === 0 ? `Mélange (${c.detail}) mm` : `${fmt(c.longueur)} mm`} : {c.nb === null ? "trop courte pour une pièce" : `${fmt(c.nb)} barre${c.nb > 1 ? "s" : ""}, ${fmt(c.total ?? 0)} mm achetés`}{c.retenue ? " ← retenue" : ""}
                 </li>
               ))}
             </ul>
