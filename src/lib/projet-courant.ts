@@ -62,12 +62,13 @@ export function empreinteCalcul(d: {
   seuilChute: number;
   longueursDisponibles?: number[];
   critereLongueur?: string;
+  melangerLongueurs?: boolean;
 }): string {
   return JSON.stringify([
     // Triees par id : reordonner la liste (tri par longueur) ne rend pas le calcul perime
     [...d.pieces].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((p) => [p.id, p.nom, p.profil ?? "", p.longueur, p.quantite]),
     d.strategie === "priorite-stock" ? d.stock.map((s) => [s.longueur, s.quantite]) : [],
     d.longueurBarre, d.margeSecurite, d.traitScie, d.strategie,
-    Object.entries(d.longueursProfils).sort(), Object.entries(d.seuilsProfils).sort(), d.seuilChute, d.longueursDisponibles ?? [], d.critereLongueur ?? "matiere",
+    Object.entries(d.longueursProfils).sort(), Object.entries(d.seuilsProfils).sort(), d.seuilChute, d.longueursDisponibles ?? [], d.critereLongueur ?? "matiere", d.melangerLongueurs ?? true,
   ]);
 }

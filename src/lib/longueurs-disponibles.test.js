@@ -93,3 +93,13 @@ test("critere : moins de matiere (2 x 2500) ou moins de barres (1 x 6000)", () =
   const b = optimiserParProfil(p, {}, { ...o, critereLongueur: "barres" });
   expect([b.nbBarresDefaut, b.longueurTotale]).toEqual([1, 6000]);
 });
+
+test("sans melange : une seule longueur par profil", () => {
+  const p = pieces([[1450, 3], [450, 1]]);
+  const o = { ...base, longueurBarreDefaut: 6000, longueursDisponibles: [1000, 2000, 3000] };
+  const avec = optimiserParProfil(p, {}, o);
+  expect(lignesCommande(avec, 6000).length).toBe(2);
+  const sans = optimiserParProfil(p, {}, { ...o, melangerLongueurs: false });
+  expect(lignesCommande(sans, 6000).length).toBe(1);
+  expect(sans.profils[0].comparaison.some((c) => c.longueur === 0)).toBe(false);
+});
