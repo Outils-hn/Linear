@@ -62,6 +62,9 @@ export function ParametresProfile({ app }: { app: LinearApp }) {
             <Input id="ld" inputMode="numeric" placeholder="ex. 1000, 2000, 3000" value={longueursTexte} onChange={(e) => setLongueursTexte(e.target.value)} />
             <span aria-hidden="true">mm</span>
           </div>
+          <p className="text-xs text-muted-foreground">
+            {longueursDisponibles.length > 0 ? "Linear compare les longueurs et leurs mélanges." : "Laisse vide pour utiliser la barre de base."}
+          </p>
           {longueursDisponibles.length > 0 && (
             <>
               <Label htmlFor="critere-longueur">Je veux acheter…</Label>
@@ -74,11 +77,6 @@ export function ParametresProfile({ app }: { app: LinearApp }) {
               </Select>
             </>
           )}
-          <p className="text-xs text-muted-foreground">
-            {longueursDisponibles.length > 0
-              ? "Linear essaie chaque longueur (et leurs mélanges) et garde la meilleure selon ce critère ; la barre de base n'est alors pas utilisée."
-              : "Laisse vide pour n'utiliser que la barre de base."}
-          </p>
         </div>
         <div className="space-y-2">
           <Label htmlFor="ms">Marge de rafraîchissement / sécurité</Label>
