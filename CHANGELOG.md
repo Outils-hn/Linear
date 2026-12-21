@@ -4,6 +4,10 @@ Le numéro de version se met à jour dans `src/lib/version.ts` (pied de page et 
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 3.62 — 21 décembre 2026
+
+- Nouveauté : les paramètres du profilé sont rangés par thèmes (Barres, Optimisation, Coupe, Par profilé), un réglage par ligne avec son aide à côté du champ.
+
 ## 3.61 — 18 décembre 2026
 
 - Nouveauté : l'aide « Pour zéro chute » compte maintenant le trait de la dernière coupe, donc la chute affichée est la même que sur le schéma de la barre.

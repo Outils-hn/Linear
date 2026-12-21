@@ -10,6 +10,7 @@ import { POSITION_MARGE_LABELS, type PositionMarge, type Strategie } from "@/lib
 import { seuilPourProfil } from "@/lib/multi-profil";
 import { ChampNombre } from "@/components/ChampNombre";
 import { lireMethodeCoupe, METHODES_COUPE } from "@/lib/cut-method";
+import type { ReactNode } from "react";
 import type { LinearApp } from "@/hooks/use-linear-app";
 import { FicheIndexLien } from "@/components/famille/FicheIndexLien";
 import { useFichesProfils } from "@/lib/fiches-profils";
@@ -42,172 +43,159 @@ export function ParametresProfile({ app }: { app: LinearApp }) {
           {ouvert ? <>Replier <ChevronUp className="h-4 w-4" /></> : <><Pencil className="h-3.5 w-3.5" /> Modifier</>}
         </Button>
       </CardHeader>
-      {ouvert && <CardContent className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-2">
-          <Label htmlFor="lb">Longueur de la barre de base</Label>
-          <div className="parameter-measure">
-          <ChampNombre
-            id="lb"
-            value={longueurBarre}
-            onChange={setLongueurBarre}
-            onVide={(v) => marquerVide("lb", v)}
-            erreur={erreursChamps.has("lb")}
-          />
-            <span aria-hidden="true">mm</span>
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="ld">Longueurs de barre en vente (facultatif)</Label>
-          <div className="parameter-measure">
-            <Input id="ld" inputMode="numeric" placeholder="ex. 1000, 2000, 3000" value={longueursTexte} onChange={(e) => setLongueursTexte(e.target.value)} />
-            <span aria-hidden="true">mm</span>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {longueursDisponibles.length > 0 ? "Linear compare les longueurs et leurs mélanges." : "Laisse vide pour utiliser la barre de base."}
-          </p>
+      {ouvert && <CardContent className="grid gap-x-12 gap-y-2 lg:grid-cols-2">
+        <div>
+          <Section titre="Barres" />
+          <Rang label="Barre de base" htmlFor="lb" aide="Utilisée pour les pièces sans profilé">
+            <Mesure>
+              <ChampNombre id="lb" value={longueurBarre} onChange={setLongueurBarre} onVide={(v) => marquerVide("lb", v)} erreur={erreursChamps.has("lb")} />
+            </Mesure>
+          </Rang>
+          <Rang label="Longueurs en vente" htmlFor="ld" aide={longueursDisponibles.length > 0 ? "Linear compare les longueurs et leurs mélanges." : "Facultatif, séparées par des virgules. Vide : barre de base."} dernier={longueursDisponibles.length === 0}>
+            <Mesure>
+              <Input id="ld" inputMode="numeric" placeholder="ex. 1000, 2000, 3000" value={longueursTexte} onChange={(e) => setLongueursTexte(e.target.value)} />
+            </Mesure>
+          </Rang>
           {longueursDisponibles.length > 0 && (
             <>
-              <Label htmlFor="critere-longueur">Je veux acheter…</Label>
-              <Select value={critereLongueur} onValueChange={(v) => setCritereLongueur(v === "barres" ? "barres" : "matiere")}>
-                <SelectTrigger id="critere-longueur"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="matiere">le moins de matière</SelectItem>
-                  <SelectItem value="barres">le moins de barres</SelectItem>
-                </SelectContent>
-              </Select>
-              <label className="flex items-center gap-2 pt-1 text-sm font-normal normal-case">
-                <input type="checkbox" className="h-4 w-4 accent-foreground" checked={melangerLongueurs} onChange={(e) => setMelangerLongueurs(e.target.checked)} />
-                Mélanger les longueurs dans la commande
-              </label>
+              <Rang label="Je veux acheter…" htmlFor="critere-longueur">
+                <Select value={critereLongueur} onValueChange={(v) => setCritereLongueur(v === "barres" ? "barres" : "matiere")}>
+                  <SelectTrigger id="critere-longueur"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="matiere">le moins de matière</SelectItem>
+                    <SelectItem value="barres">le moins de barres</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Rang>
+              <Rang label="Mélanger les longueurs" htmlFor="melanger-longueurs" dernier>
+                <label className="flex items-center justify-end gap-2 text-sm font-normal normal-case">
+                  <input id="melanger-longueurs" type="checkbox" className="h-4 w-4 accent-foreground" checked={melangerLongueurs} onChange={(e) => setMelangerLongueurs(e.target.checked)} />
+                  Autorisé
+                </label>
+              </Rang>
             </>
           )}
+          <Section titre="Optimisation" />
+          <Rang label="Stratégie" htmlFor="strategie" aide={strategie === "min-barres" ? "Utilise le moins de barres possible." : "Chutes et stock d'abord, puis barre neuve."}>
+            <Select value={strategie} onValueChange={(v) => setStrategie(v as Strategie)}>
+              <SelectTrigger id="strategie" aria-label="Stratégie d'optimisation">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="min-barres">Minimum de barres utilisées</SelectItem>
+                <SelectItem value="priorite-stock">Utiliser d'abord les chutes disponibles</SelectItem>
+              </SelectContent>
+            </Select>
+          </Rang>
+          <Rang label={`Chute mini à conserver${profilsNommes.length > 0 ? " (sans profilé)" : ""}`} htmlFor="seuil-chute" dernier>
+            <Mesure>
+              <ChampNombre id="seuil-chute" value={seuilChute} onChange={(n) => setSeuilChute(Math.max(0, n))} onVide={(v) => marquerVide("seuil-chute", v)} erreur={erreursChamps.has("seuil-chute")} />
+            </Mesure>
+          </Rang>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="ms">Marge de rafraîchissement / sécurité</Label>
-          <div className="parameter-measure">
-          <ChampNombre
-            id="ms"
-            value={margeSecurite}
-            onChange={setMargeSecurite}
-            onVide={(v) => marquerVide("ms", v)}
-            erreur={erreursChamps.has("ms")}
-          />
-            <span aria-hidden="true">mm</span>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Longueur utile pour l'optimisation :{" "}
-            <span className="font-semibold text-foreground">{fmt(longueurUtile)} mm</span>
-          </p>
-          <Label htmlFor="position-marge">Position de la marge</Label>
-          <Select value={positionMarge} onValueChange={(v) => {
-            const position = v as PositionMarge;
-            setPositionMarge(position);
-            setResultat((r) => {
-              if (!r) return r;
-              const maj = (b: (typeof r.barres)[number]) => {
-                const marge = Math.max(0, b.longueurBrute - b.longueurBarre);
-                const debut = position === "fin" ? 0 : position === "deux-bouts" ? marge / 2 : marge;
-                return { ...b, margeDebut: debut, margeFin: marge - debut };
-              };
-              const profils = r.profils.map((rp) => ({ ...rp, resultat: { ...rp.resultat, barres: rp.resultat.barres.map(maj) } }));
-              return { ...r, profils, barres: profils.flatMap((rp) => rp.resultat.barres) };
-            });
-          }}>
-            <SelectTrigger id="position-marge"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {Object.entries(POSITION_MARGE_LABELS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="methode-coupe">Méthode de coupe à l'atelier</Label>
-          <Select value={methodeCoupe} onValueChange={(v) => setMethodeCoupe(lireMethodeCoupe(v))}>
-            <SelectTrigger id="methode-coupe"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {Object.entries(METHODES_COUPE).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="ts">Épaisseur du trait de scie</Label>
-          <div className="parameter-measure">
-          <ChampNombre
-            id="ts"
-            value={traitScie}
-            onChange={setTraitScie}
-            onVide={(v) => marquerVide("ts", v)}
-            erreur={erreursChamps.has("ts")}
-          />
-            <span aria-hidden="true">mm</span>
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="seuil-chute">Chute mini à conserver{profilsNommes.length > 0 ? " (sans profilé)" : ""}</Label>
-          <div className="parameter-measure">
-          <ChampNombre
-            id="seuil-chute"
-            value={seuilChute}
-            onChange={(n) => setSeuilChute(Math.max(0, n))}
-            onVide={(v) => marquerVide("seuil-chute", v)}
-            erreur={erreursChamps.has("seuil-chute")}
-          />
-            <span aria-hidden="true">mm</span>
-          </div>
-        </div>
-        {profilsNommes.length > 0 && (
-          <div className="space-y-2 sm:col-span-2">
-            <Label>Par profilé : longueur de barre, chute et fiche technique</Label>
-            {profilsNommes.map((pr) => (
-              <div key={pr} className="grid grid-cols-2 items-center gap-2">
-                <Label htmlFor={`longueur-profile-${pr}`} className="whitespace-normal break-words text-xs font-medium normal-case">{pr}</Label>
-                <div className="parameter-measure">
-                <ChampNombre
-                  id={`longueur-profile-${pr}`}
-                  className="h-8"
-                  value={longueursProfils[pr] ?? longueurBarre}
-                  onChange={(n) => setLongueursProfils((m) => ({ ...m, [pr]: n }))}
-                  onVide={(v) => marquerVide(`longueur-profile-${pr}`, v)}
-                  erreur={erreursChamps.has(`longueur-profile-${pr}`)}
-                />
-                  <span aria-hidden="true">mm</span>
-                </div>
-                <Label htmlFor={`seuil-profile-${pr}`} className="text-xs font-normal normal-case text-muted-foreground">Chute mini à conserver</Label>
-                <div className="parameter-measure">
-                <ChampNombre
-                  id={`seuil-profile-${pr}`}
-                  className="h-8"
-                  value={seuilPourProfil(pr, seuilsProfils, seuilChute)}
-                  onChange={(n) => setSeuilsProfils((m) => ({ ...m, [pr]: Math.max(0, n) }))}
-                  onVide={(v) => marquerVide(`seuil-profile-${pr}`, v)}
-                  erreur={erreursChamps.has(`seuil-profile-${pr}`)}
-                />
-                  <span aria-hidden="true">mm</span>
-                </div>
-                <span className="text-xs text-muted-foreground">Fiche technique</span>
-                <div className="min-w-0"><FicheIndexLien value={fiches[pr] ?? null} onChange={(f) => lierFiche(pr, f)} /></div>
+        <div>
+          <Section titre="Coupe" />
+          <Rang label="Trait de scie" htmlFor="ts">
+            <Mesure>
+              <ChampNombre id="ts" value={traitScie} onChange={setTraitScie} onVide={(v) => marquerVide("ts", v)} erreur={erreursChamps.has("ts")} />
+            </Mesure>
+          </Rang>
+          <Rang label="Méthode de coupe" htmlFor="methode-coupe">
+            <Select value={methodeCoupe} onValueChange={(v) => setMethodeCoupe(lireMethodeCoupe(v))}>
+              <SelectTrigger id="methode-coupe"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {Object.entries(METHODES_COUPE).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Rang>
+          <Rang label="Marge de sécurité" htmlFor="ms" aide={<>Longueur utile : <span className="font-semibold text-foreground">{fmt(longueurUtile)} mm</span></>}>
+            <Mesure>
+              <ChampNombre id="ms" value={margeSecurite} onChange={setMargeSecurite} onVide={(v) => marquerVide("ms", v)} erreur={erreursChamps.has("ms")} />
+            </Mesure>
+          </Rang>
+          <Rang label="Position de la marge" htmlFor="position-marge" dernier>
+            <Select value={positionMarge} onValueChange={(v) => {
+              const position = v as PositionMarge;
+              setPositionMarge(position);
+              setResultat((r) => {
+                if (!r) return r;
+                const maj = (b: (typeof r.barres)[number]) => {
+                  const marge = Math.max(0, b.longueurBrute - b.longueurBarre);
+                  const debut = position === "fin" ? 0 : position === "deux-bouts" ? marge / 2 : marge;
+                  return { ...b, margeDebut: debut, margeFin: marge - debut };
+                };
+                const profils = r.profils.map((rp) => ({ ...rp, resultat: { ...rp.resultat, barres: rp.resultat.barres.map(maj) } }));
+                return { ...r, profils, barres: profils.flatMap((rp) => rp.resultat.barres) };
+              });
+            }}>
+              <SelectTrigger id="position-marge"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {Object.entries(POSITION_MARGE_LABELS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Rang>
+          {profilsNommes.length > 0 && (
+            <>
+              <Section titre="Par profilé" />
+              <div className="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)] gap-3 pb-1 text-xs font-medium text-muted-foreground sm:grid">
+                <span>Profilé</span><span>Longueur de barre</span><span>Chute mini</span><span>Fiche technique</span>
               </div>
-            ))}
-            <p className="text-xs text-muted-foreground">Les pièces sans profilé utilisent la barre de base.</p>
-          </div>
-        )}
-        <div className="space-y-2">
-          <Label>Stratégie d'optimisation</Label>
-          <Select value={strategie} onValueChange={(v) => setStrategie(v as Strategie)}>
-            <SelectTrigger aria-label="Stratégie d'optimisation">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="min-barres">Minimum de barres utilisées</SelectItem>
-              <SelectItem value="priorite-stock">Utiliser d'abord les chutes disponibles</SelectItem>
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground">
-            {strategie === "min-barres" && "Utilise le moins de barres possible."}
-            {strategie === "priorite-stock" &&
-              "Chutes et stock d'abord, puis barre neuve."}
-          </p>
+              {profilsNommes.map((pr) => (
+                <div key={pr} className="grid grid-cols-2 items-center gap-3 border-b border-border/60 py-2 last:border-b-0 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)]">
+                  <span className="col-span-2 break-words text-sm font-medium sm:col-span-1">{pr}</span>
+                  <Label htmlFor={`longueur-profile-${pr}`} className="sr-only">Longueur de barre de {pr}</Label>
+                  <Mesure>
+                    <ChampNombre
+                      id={`longueur-profile-${pr}`}
+                      className="h-8"
+                      value={longueursProfils[pr] ?? longueurBarre}
+                      onChange={(n) => setLongueursProfils((m) => ({ ...m, [pr]: n }))}
+                      onVide={(v) => marquerVide(`longueur-profile-${pr}`, v)}
+                      erreur={erreursChamps.has(`longueur-profile-${pr}`)}
+                    />
+                  </Mesure>
+                  <Label htmlFor={`seuil-profile-${pr}`} className="sr-only">Chute mini à conserver de {pr}</Label>
+                  <Mesure>
+                    <ChampNombre
+                      id={`seuil-profile-${pr}`}
+                      className="h-8"
+                      value={seuilPourProfil(pr, seuilsProfils, seuilChute)}
+                      onChange={(n) => setSeuilsProfils((m) => ({ ...m, [pr]: Math.max(0, n) }))}
+                      onVide={(v) => marquerVide(`seuil-profile-${pr}`, v)}
+                      erreur={erreursChamps.has(`seuil-profile-${pr}`)}
+                    />
+                  </Mesure>
+                  <div className="col-span-2 min-w-0 sm:col-span-1"><FicheIndexLien value={fiches[pr] ?? null} onChange={(f) => lierFiche(pr, f)} /></div>
+                </div>
+              ))}
+              <p className="pt-1 text-xs text-muted-foreground">Les pièces sans profilé utilisent la barre de base.</p>
+            </>
+          )}
         </div>
       </CardContent>}
     </Card>
   );
+}
+
+/** Titre de section (Barres, Coupe, ...). */
+function Section({ titre }: { titre: string }) {
+  return <h3 className="pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-primary first:pt-0">{titre}</h3>;
+}
+
+/** Une ligne « reglage a gauche, champ a droite », avec une petite aide sous le nom. */
+function Rang({ label, htmlFor, aide, dernier, children }: { label: string; htmlFor: string; aide?: ReactNode; dernier?: boolean; children: ReactNode }) {
+  return (
+    <div className={`grid items-center gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)] ${dernier ? "" : "border-b border-border/60"}`}>
+      <div className="min-w-0">
+        <Label htmlFor={htmlFor} className="whitespace-normal text-sm font-medium normal-case">{label}</Label>
+        {aide && <p className="mt-0.5 text-xs text-muted-foreground">{aide}</p>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/** Champ avec l'unite « mm » a droite. */
+function Mesure({ children }: { children: ReactNode }) {
+  return <div className="parameter-measure">{children}<span aria-hidden="true">mm</span></div>;
 }
