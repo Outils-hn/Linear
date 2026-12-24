@@ -55,7 +55,7 @@ export function BaseCommune({ onOuvrir }: { onOuvrir: (p: LocalProject) => void 
       </div>
       {corb && (
         <ul className="mt-2 space-y-1 rounded border border-dashed border-border p-2">
-          <li className="text-xs text-muted-foreground">Corbeille : vos calculs retirés depuis moins de 30 jours.</li>
+          <li className="text-xs text-muted-foreground">Corbeille : tes calculs retirés depuis moins de 30 jours.</li>
           {corb.length === 0 && <li className="py-1 text-center text-xs text-muted-foreground">Corbeille vide.</li>}
           {corb.map((c) => (
             <li key={c.id} className="flex items-center gap-2">

@@ -33,8 +33,8 @@ export function DialoguesProjet({ app }: { app: LinearApp }) {
             </DialogTitle>
             <DialogDescription>
               {currentProjectId
-                ? "Choisissez comment enregistrer vos modifications."
-                : "Donnez un nom à ce nouveau projet pour l'ajouter à votre historique local."}
+                ? "Choisis comment enregistrer tes modifications."
+                : "Donne un nom à ce nouveau projet pour l'ajouter à ton historique local."}
             </DialogDescription>
           </DialogHeader>
           {saveMode === "choice" && currentProjectId ? (

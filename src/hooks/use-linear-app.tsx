@@ -335,7 +335,7 @@ export function useLinearApp(profileId: string) {
     const n = ++calculNo.current;
     calculer()
       .then((x) => { if (n === calculNo.current) appliquer(x); })
-      .catch(() => toast.error("Le calcul a échoué. Réessayez ou vérifiez la liste."))
+      .catch(() => toast.error("Le calcul a échoué. Réessaie ou vérifie la liste."))
       .finally(() => {
         if (n !== calculNo.current) return;
         setEnCours(false);
@@ -351,7 +351,7 @@ export function useLinearApp(profileId: string) {
   const exporter = (force = false) => {
     if (!resultat) return;
     if (perime) {
-      toast.error("La saisie a changé depuis le calcul : relancez l'optimisation avant d'exporter.");
+      toast.error("La saisie a changé depuis le calcul : relance l'optimisation avant d'exporter.");
       return;
     }
     if (verification && !verification.ok) {
@@ -378,7 +378,7 @@ export function useLinearApp(profileId: string) {
       ordreListe: triActif !== null,
       methodeCoupe,
       statutMatiere,
-    }).catch(() => toast.error("L’export PDF a échoué. Veuillez réessayer."));
+    }).catch(() => toast.error("L’export PDF a échoué. Réessaie."));
   };
 
   const nouveauProjet = () => {

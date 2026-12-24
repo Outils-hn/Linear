@@ -28,7 +28,7 @@ export function raisonRefus(type: TypeChamp, valeur: number, vide = false): stri
       return valeur < 0 ? "ne peut pas être négative" : null;
     case "trait":
       if (valeur < 0) return "ne peut pas être négative";
-      if (valeur > TRAIT_MAX) return `dépasse ${TRAIT_MAX} mm, vérifiez la saisie`;
+      if (valeur > TRAIT_MAX) return `dépasse ${TRAIT_MAX} mm, vérifie la saisie`;
       return null;
   }
 }

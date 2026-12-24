@@ -133,7 +133,7 @@ export function ExcelPasteDialog({ open, onOpenChange, initialText, longueurBarr
       const Q = iQ >= 0 ? parseQuantite(r[iQ] ?? "") : 1;
       if (iB >= 0) { const b = parseLongueur(r[iB] ?? ""); if (!isNaN(b) && b > 0) barreVals.push(b); }
       if (iL < 0 || isNaN(L) || L <= 0) { erreurs.push({ ligne, msg: "longueur vide ou non numérique" }); continue; }
-      if (L < LONGUEUR_SUSPECTE) { erreurs.push({ ligne, msg: `longueur ${fmt(L)} mm suspecte (moins de ${LONGUEUR_SUSPECTE} mm), vérifiez la cellule` }); continue; }
+      if (L < LONGUEUR_SUSPECTE) { erreurs.push({ ligne, msg: `longueur ${fmt(L)} mm suspecte (moins de ${LONGUEUR_SUSPECTE} mm), vérifie la cellule` }); continue; }
       if (L > max) { erreurs.push({ ligne, msg: `longueur ${fmt(L)} > barre ${fmt(max)}${profil ? ` (${profil})` : ""}` }); continue; }
       if (isNaN(Q) || !Number.isInteger(Q) || Q <= 0) { erreurs.push({ ligne, msg: "quantité non entière ou nulle" }); continue; }
       valides.push({ nom, longueur: L, quantite: Q, ...(profil ? { profil } : {}) });
@@ -167,7 +167,7 @@ export function ExcelPasteDialog({ open, onOpenChange, initialText, longueurBarr
         <DialogHeader>
           <DialogTitle>Coller depuis Excel</DialogTitle>
           <DialogDescription>
-            Copiez vos cellules dans Excel puis collez-les ici (Ctrl+V). Chaque ligne devient une pièce : il faut au minimum
+            Copie tes cellules dans Excel puis colle-les ici (Ctrl+V). Chaque ligne devient une pièce : il faut au minimum
             une <strong>longueur</strong> et un <strong>nombre de pièces</strong> (sans quantité, on compte 1 pièce). Le repère et le profilé sont facultatifs.
           </DialogDescription>
         </DialogHeader>
@@ -234,7 +234,7 @@ export function ExcelPasteDialog({ open, onOpenChange, initialText, longueurBarr
         )}
         {nCols > 0 && roles.indexOf("longueur") < 0 && (
           <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400">
-            Aucune colonne n'est réglée sur « Longueur (mm) » : rien ne peut être collé. Choisissez la colonne des longueurs dans l'en-tête
+            Aucune colonne n'est réglée sur « Longueur (mm) » : rien ne peut être collé. Choisis la colonne des longueurs dans l'en-tête
             du tableau ci-dessus. Coller seulement des quantités ou seulement des repères ne suffit pas, il faut la longueur de chaque pièce.
           </div>
         )}

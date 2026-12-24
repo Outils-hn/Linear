@@ -13,7 +13,7 @@ export function InfosProjet({ app }: { app: LinearApp }) {
       <CardHeader>
         <CardTitle>Informations du projet</CardTitle>
         <CardDescription>
-          Ces informations apparaîtront en haut de la fiche de débit PDF et identifient votre projet sauvegardé.
+          Ces informations apparaîtront en haut de la fiche de débit PDF et identifient ton projet sauvegardé.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

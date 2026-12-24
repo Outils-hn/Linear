@@ -15,7 +15,7 @@ import type { LinearApp } from "@/hooks/use-linear-app";
 /** En-tete : titre, projets enregistres, import/export, sauvegarde, PDF. */
 export function EnTete({ app }: { app: LinearApp }) {
   const { ouvrirDepuisBase, chargerProjet, currentProjectId, enregistrerImport, exporter, importConflits, importerJson, nouveauProjet, ouvrirSauvegarde, perime, projects, resultat, saving, setImportConflits, setSidebarOpen, sidebarOpen, supprimerProjet, verification } = app;
-  const pdfBloque = perime ? "Relancez d'abord l'optimisation : la saisie a changé" : verification && !verification.ok ? "PDF bloqué : la vérification a trouvé des erreurs" : "";
+  const pdfBloque = perime ? "Relance d'abord l'optimisation : la saisie a changé" : verification && !verification.ok ? "PDF bloqué : la vérification a trouvé des erreurs" : "";
   return (
     <>
     <Bandeau
@@ -37,7 +37,7 @@ export function EnTete({ app }: { app: LinearApp }) {
               <SheetHeader>
                 <SheetTitle>Mes projets / Historique</SheetTitle>
                 <SheetDescription className="text-pretty">
-                  Projets enregistrés dans ce navigateur. Cliquez pour recharger.
+                  Projets enregistrés dans ce navigateur. Clique pour recharger.
                 </SheetDescription>
               </SheetHeader>
               <div className="mt-4 flex flex-wrap gap-2">

@@ -89,7 +89,7 @@ function App({ profileId }: { profileId: string }) {
         {/* Resultat perime : la saisie a change depuis le calcul, on le dit et on grise (hors memo) */}
         {resultatsVue && app.perime && (
           <div role="status" className="sticky top-2 z-30 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-signal/40 bg-background px-4 py-3 text-sm shadow-sm">
-            <span><b className="font-semibold">Saisie modifiée depuis le calcul.</b> Ces résultats ne correspondent plus à la liste : relancez avant d'exporter.</span>
+            <span><b className="font-semibold">Saisie modifiée depuis le calcul.</b> Ces résultats ne correspondent plus à la liste : relance avant d'exporter.</span>
             <button type="button" onClick={app.relancer} className="rounded-full bg-signal px-4 py-1.5 text-[13px] font-semibold text-white hover:bg-signal/90">Relancer <span className="font-normal opacity-70">Ctrl + Entrée</span></button>
           </div>
         )}
@@ -98,7 +98,7 @@ function App({ profileId }: { profileId: string }) {
         {resultat && resultat.nbBarres === 0 && (
           <Card>
             <CardContent className="py-10 text-center text-sm text-muted-foreground">
-              Aucune pièce n'a pu être placée. Vérifiez la longueur (plus de 0 mm) et la quantité de chaque pièce, et que la marge reste plus petite que la barre.
+              Aucune pièce n'a pu être placée. Vérifie la longueur (plus de 0 mm) et la quantité de chaque pièce, et que la marge reste plus petite que la barre.
             </CardContent>
           </Card>
         )}
