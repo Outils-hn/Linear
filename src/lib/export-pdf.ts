@@ -133,9 +133,9 @@ export async function exporterPDF(
   // En-tete commun aux PDF de la famille (comme Check) : nom de l'appli en petites capitales espacees, date a droite
   const ink = themeRgb("pdf-heading"), gris = themeRgb("pdf-muted");
   const dateSrc = infos.date ? new Date(infos.date) : new Date();
-  const date = (isNaN(dateSrc.getTime()) ? new Date() : dateSrc).toLocaleDateString("fr-FR", {
+  const date = (isNaN(dateSrc.getTime()) ? new Date() : dateSrc).toLocaleDateString("fr-CH", {
     day: "2-digit",
-    month: "long",
+    month: "2-digit",
     year: "numeric",
   });
   doc.setFont("PlexSans", "bold"); doc.setFontSize(8); doc.setTextColor(...gris);

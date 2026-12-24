@@ -13,7 +13,7 @@ export const LONGUEUR_MIN = 1;
  * `vide` : le champ est vide ou illisible pendant la saisie.
  */
 export function raisonRefus(type: TypeChamp, valeur: number, vide = false): string | null {
-  if (vide || !Number.isFinite(valeur)) return "est vide";
+  if (vide || !Number.isFinite(valeur)) return "est vide ou illisible";
   switch (type) {
     case "longueur":
       if (valeur <= 0) return "doit être supérieure à 0";

@@ -17,5 +17,5 @@ test("valeurs absurdes refusees avec une raison", () => {
   expect(raisonRefus("marge", -500)).toMatch(/négative/);
   expect(raisonRefus("trait", -20)).toMatch(/négative/);
   expect(raisonRefus("trait", 45)).toMatch(/dépasse/);
-  expect(raisonRefus("longueur", 1200, true)).toBe("est vide");
+  expect(raisonRefus("longueur", 1200, true)).toBe("est vide ou illisible");
 });
