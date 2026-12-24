@@ -40,8 +40,8 @@ export function StockBarres({ app }: { app: LinearApp }) {
               <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 Ces chutes ne sont pas encore rattachées à un profilé : avec plusieurs profilés, elles sont toutes
-                attribuées à <strong>« {libelleProfil(profilStock)} »</strong>. Vérifiez qu'il s'agit bien de ce profilé,
-                ou optimisez chaque profilé dans un projet séparé.
+                attribuées à <strong>« {libelleProfil(profilStock)} »</strong>. Vérifie qu'il s'agit bien de ce profilé,
+                ou optimise chaque profilé dans un projet séparé.
               </span>
             </div>
           );

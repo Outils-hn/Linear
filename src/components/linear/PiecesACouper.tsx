@@ -29,7 +29,7 @@ export function PiecesACouper({ app }: { app: LinearApp }) {
   const [survol, setSurvol] = useState(false);
   const importerFichier = async (f: File | undefined) => {
     if (!f) return;
-    if (!estTableur(f)) { toast.error("Fichier non reconnu : déposez un fichier Excel (.xlsx) ou .csv"); return; }
+    if (!estTableur(f)) { toast.error("Fichier non reconnu : dépose un fichier Excel (.xlsx) ou .csv"); return; }
     try {
       const t = await lireFichierTableur(f);
       if (!t.trim()) { toast.error("La première feuille du fichier est vide"); return; }
@@ -50,7 +50,7 @@ export function PiecesACouper({ app }: { app: LinearApp }) {
       onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setSurvol(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setSurvol(false); }}
       onDrop={(e) => { e.preventDefault(); setSurvol(false); void importerFichier(e.dataTransfer.files[0]); }}>
-      {survol && <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-background/85 text-sm font-semibold">Déposez le fichier Excel pour importer ses pièces</div>}
+      {survol && <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-background/85 text-sm font-semibold">Dépose le fichier Excel pour importer ses pièces</div>}
       <CardHeader className="space-y-4">
         <div>
           <CardTitle>Pièces à couper</CardTitle>
@@ -60,7 +60,7 @@ export function PiecesACouper({ app }: { app: LinearApp }) {
           <Button variant="outline" size="sm" onClick={() => { setPasteText(""); setPasteOpen(true); }}>
             Coller depuis Excel
           </Button>
-          <Button variant="outline" size="sm" className="gap-2" title="Ou glissez le fichier sur ce cadre" onClick={() => fichierRef.current?.click()}>
+          <Button variant="outline" size="sm" className="gap-2" title="Ou glisse le fichier sur ce cadre" onClick={() => fichierRef.current?.click()}>
             <FileUp className="h-4 w-4" /> Importer un fichier Excel
           </Button>
           <input ref={fichierRef} type="file" accept={EXTENSIONS_TABLEUR} hidden aria-label="Fichier Excel à importer"
@@ -74,9 +74,9 @@ export function PiecesACouper({ app }: { app: LinearApp }) {
             onClick={async () => {
               try {
                 const n = await copierPourExcel(pieces);
-                toast.success(`${fmt(n)} ligne${n > 1 ? "s" : ""} copiée${n > 1 ? "s" : ""}, collez-les dans Excel avec Ctrl+V`);
+                toast.success(`${fmt(n)} ligne${n > 1 ? "s" : ""} copiée${n > 1 ? "s" : ""}, colle-les dans Excel avec Ctrl+V`);
               } catch {
-                toast.error("Copie impossible : autorisez l'accès au presse-papiers");
+                toast.error("Copie impossible : autorise l'accès au presse-papiers");
               }
             }}
           >
@@ -151,7 +151,7 @@ export function PiecesACouper({ app }: { app: LinearApp }) {
             {pieces.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
-                  Aucune pièce. Copiez vos lignes dans Excel puis faites Ctrl + V ici, ou cliquez sur « Ajouter ».
+                  Aucune pièce. Copie tes lignes dans Excel puis fais Ctrl + V ici, ou clique sur « Ajouter ».
                 </TableCell>
               </TableRow>
             )}
